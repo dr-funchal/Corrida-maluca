@@ -30,6 +30,10 @@ const PhaseCard = preload("res://screens/phase_card.gd")
 const Ending = preload("res://screens/ending.gd")
 const Challenge = preload("res://game/challenge.gd")
 const Scares = preload("res://game/scares.gd")
+const Modes = preload("res://data/modes.gd")
+const Voo = preload("res://game/voo.gd")
+const Fuga = preload("res://game/fuga.gd")
+const Descida = preload("res://game/descida.gd")
 const Quests = preload("res://data/quests.gd")
 const Costumes = preload("res://data/costumes.gd")
 const Boss = preload("res://game/boss.gd")
@@ -52,7 +56,7 @@ const SPRINT_TIME := 8.0       # reta final: os ultimos segundos de cada fase
 const BOSS_AT := 14.0          # corrida infinita: quando o chefao aparece
 const MAX_ADAPT := 1.6         # desafio maximo (nivel da pessoa x ajuste automatico)
 
-enum State { MENU, PLAY, OVER, BOARD, SCREEN, CLEAR }
+enum State { MENU, PLAY, OVER, BOARD, SCREEN, CLEAR, DESCENT }
 
 
 class Part:
@@ -153,6 +157,10 @@ var phase_hits := 0
 var boss_done := false
 var sprinting := false
 var finish_node: Node2D
+var voo: Voo                  # modos de jogo no meio da fase (data/modes.gd)
+var fuga: Fuga
+var descida: Descida
+var mid_st := 0               # modo da fase: 0 ainda nao, 1 acontecendo, 2 ja foi
 var portal: Sprite2D          # Cidade do Outro Lado: atravessado na metade da fase
 var portal_st := 0            # 0 ainda nao, 1 chegando, 2 atravessado
 var clear_t := 0.0
@@ -346,6 +354,19 @@ func _build_world() -> void:
 	boss.missed.connect(func() -> void: _banner("Há há há! Tente de novo!", 1.4))
 	finish_node = _shape(world.obs_root, func(c: CanvasItem) -> void: Art.finish(c))
 	finish_node.visible = false
+	voo = Voo.new()
+	add_child(voo)
+	voo.setup(world.obs_root, world.fx_root, director)
+	voo.ringed.connect(_on_ring)
+	voo.bumped.connect(func() -> void:
+		if invul <= 0.0 and super_t <= 0.0 and cfg.collisions:
+			_hit())
+	voo.ended.connect(_on_voo_end)
+	fuga = Fuga.new()
+	add_child(fuga)
+	fuga.setup(world.obs_root, world.fx_root, director)
+	fuga.caught.connect(_on_caught)
+	fuga.ended.connect(_on_fuga_end)
 	portal = Sprite2D.new()
 	portal.visible = false
 	world.obs_root.add_child(portal)
@@ -358,8 +379,21 @@ func _build_world() -> void:
 
 
 func _on_obstacle_hit(_o) -> void:
-	if state == State.PLAY:
-		_hit()
+	if state != State.PLAY:
+		return
+	if fuga.chasing:   # na fuga, tropecar aproxima o monstro em vez de tirar vida
+		fuga.stumble()
+		phase_hits += 1
+		streak = 0
+		_set_mult(1)
+		invul = 1.1
+		stumble_t = 0.4
+		shake = 0.3
+		speed *= 0.8
+		Sound.play("hit")
+		_banner("Corre! Ele está chegando!", 1.2)
+		return
+	_hit()
 
 
 func _on_obstacle_smashed(o) -> void:
@@ -380,6 +414,11 @@ func _build_ui() -> void:
 	fade.visible = false
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(fade)
+	descida = Descida.new()
+	ui.add_child(descida)
+	descida.setup()
+	descida.finished.connect(_on_descent_end)
+	descida.apple.connect(func(m: int) -> void: Events.apple_collected.emit(m))
 	hud = Hud.new()
 	ui.add_child(hud)
 	hud.setup()
@@ -474,6 +513,9 @@ func _clear_dynamic() -> void:
 	finish_node.visible = false
 	portal.visible = false
 	portal_st = 0
+	_stop_modes()
+	world.visible = true
+	descida.close()
 	card.close()
 	world.storm_on = false
 	_set_sprint(false)
@@ -598,6 +640,10 @@ func _game_over() -> void:
 	state = State.OVER
 	over_t = 0.0
 	challenge.stop()
+	if voo.flying:   # perdeu voando: volta para o chao
+		voo.stop()
+		hero_y = 0.0
+		on_ground = true
 	_set_sprint(false)
 	world.storm_on = false
 	if adventure:
@@ -644,7 +690,7 @@ func _go_back() -> void:
 	if state == State.BOARD and board_from_extras:
 		_open_extras()
 		return
-	if (state == State.PLAY and not demo) or state == State.CLEAR or (state == State.SCREEN and active_screen == map and map.travelling):
+	if (state == State.PLAY and not demo) or state == State.CLEAR or state == State.DESCENT or (state == State.SCREEN and active_screen == map and map.travelling):
 		_ask_exit(false)
 		return
 	if state == State.SCREEN and (active_screen == map or active_screen == ending):
@@ -711,7 +757,7 @@ func _process(delta: float) -> void:
 	if confirm.is_open:
 		confirm.update()
 		return   # jogo congelado enquanto a pergunta esta na tela
-	if state == State.PLAY and not demo and Input.is_action_just_pressed("menu"):
+	if (state == State.PLAY or state == State.DESCENT) and not demo and Input.is_action_just_pressed("menu"):
 		_ask_exit(false)
 		return
 	if Input.is_action_just_pressed("music"):
@@ -725,6 +771,8 @@ func _process(delta: float) -> void:
 			_update_over(delta)
 		State.CLEAR:
 			_update_clear(delta)
+		State.DESCENT:
+			descida.update(delta, autotest or demo)
 		State.BOARD:
 			_update_board()
 		State.SCREEN:
@@ -744,6 +792,7 @@ func _process(delta: float) -> void:
 		world.position = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake * 22.0
 	else:
 		world.position = Vector2.ZERO
+	world.set_cam(fuga.cam)
 
 
 # ================================================================ telas extras
@@ -950,9 +999,119 @@ func _on_map_go(p: int) -> void:
 		active_screen = null
 		hud.visible = true
 		world.shadow.visible = true
-		_begin_phase(p)
+		if not _start_descent(p):
+			_begin_phase(p)
 	else:
 		_start_game("normal", p)
+		_start_descent(p)
+
+
+## A caminho de um mundo novo: descida maluca antes da primeira fase dele.
+func _start_descent(p: int) -> bool:
+	if not Modes.DESCENT.has(p):
+		return false
+	phase = p
+	state = State.DESCENT
+	hud.visible = false
+	world.visible = false
+	descida.start(Modes.DESCENT[p], sel, cfg.ease, adapt)
+	Sound._on_biome(descida._th["biome"])
+	return true
+
+
+func _on_descent_end(clean: bool) -> void:
+	state = State.PLAY
+	world.visible = true
+	hud.visible = true
+	if clean:
+		shield = true
+	if autotest:
+		print("AUTOTEST descida ate a fase ", phase + 1, " macas=", descida.score, " batidas=", descida.hits)
+	_begin_phase(phase)
+
+
+func _stop_modes() -> void:
+	mid_st = 0
+	voo.stop()
+	fuga.stop()
+
+
+## Voo ou fuga no meio da fase.
+func _start_mid() -> void:
+	mid_st = 1
+	director.rush = false
+	world.snow.gust_on = false
+	var kind: String = Modes.MID[phase]
+	var secs := Modes.length(kind, cfg.ease)
+	if kind == "voo":
+		voo.start(secs, cfg.ease, adapt)
+		_banner("Voo livre!", 1.6)
+		hud.toast("Segure para cima: sobe. Solte: desce!", 3.5)
+		return
+	var frames: Array = []
+	var flip := true
+	var rolls := false
+	match world.biome:
+		2:
+			frames = [load("res://cenarios/bolaneve.png")]
+			rolls = true
+		Biomes.MANSION:
+			frames = [load("res://cenarios/susto_1.png")]
+			flip = false
+			world.dark.set_level(0.45)
+		Biomes.CITY:
+			frames = [load("res://cenarios/chuvisco.png")]
+			world.other.king.visible = false   # agora ele esta atras do heroi
+		_:
+			for k in 3:
+				frames.append(load("res://chefes/%s_idle%d.png" % [Bosses.IDS[Bosses.idx(phase / 5)], k]))
+	fuga.start(secs, cfg.ease, adapt, frames, flip, rolls)
+	shake = 0.4
+	_banner("Fuja!", 1.6)
+	hud.toast("Não tropece: ele está atrás de você!", 3.2)
+
+
+func _on_ring(pos: Vector2) -> void:
+	score += 30.0
+	Sound.play("combo")
+	_burst(pos, Color(1.0, 0.9, 0.4), 12, 300.0)
+
+
+func _on_voo_end(perfect: bool) -> void:
+	mid_st = 2
+	invul = maxf(invul, 0.8)
+	on_ground = true
+	hero_y = 0.0
+	hero_vy = 0.0
+	if autotest:
+		print("AUTOTEST voo fase ", phase + 1, " argolas=", voo.rings, "/", voo.total)
+	if perfect:
+		score += 100.0
+		_banner("Voo perfeito!", 1.6)
+		if not shield:
+			shield = true
+			Events.shield_collected.emit()
+
+
+func _on_caught() -> void:
+	shake = 0.5
+	_hit()
+	if state == State.PLAY:
+		_banner("Ele te pegou! Corre!", 1.4)
+
+
+func _on_fuga_end() -> void:
+	mid_st = 2
+	shake = 0.4
+	score += 100.0
+	if world.biome == Biomes.MANSION:
+		world.dark.set_level(1.0)
+	if world.other.on:
+		world.other.king.visible = true
+	_banner("Você escapou!", 1.6)
+	_burst(Vector2(HERO_X - 150.0, 430), Color(1.0, 0.9, 0.4), 20, 380.0)
+	if autotest:
+		print("AUTOTEST fuga fase ", phase + 1, " distancia=", snappedf(fuga.dist, 0.01))
 
 
 ## Comeca uma fase da aventura (a corrida, os pontos e as vidas continuam os mesmos).
@@ -982,6 +1141,7 @@ func _begin_phase(p: int) -> void:
 	finish_node.visible = false
 	portal.visible = false
 	portal_st = 0
+	_stop_modes()
 	if b == Biomes.CITY:
 		portal.texture = load("res://cenarios/portal.png")
 	hud.set_phase_text("Fase %d de %d: %s" % [p + 1, Worlds.TOTAL, Biomes.name_of(b)])
@@ -1020,7 +1180,13 @@ func _update_rush(p: float, bossy: bool) -> void:
 func _update_phase(delta: float, sp: float) -> void:
 	var bossy := Worlds.is_boss(phase)
 	var length := phase_len
+	if mid_st == 1:   # o relogio da fase espera o modo terminar
+		hud.update_track(phase_t / length, phase_apples, Worlds.apple_goal(phase, cfg.ease), phase_hits == 0)
+		return
 	phase_t = minf(phase_t + delta, length)
+	if mid_st == 0 and Modes.MID.has(phase) and phase_t > length * (Modes.AT_CITY if world.biome == Biomes.CITY else Modes.AT) and not portal.visible and portal_st != 1 and not director.raining():
+		_start_mid()
+		return
 	world.storm_on = world.biome == 1 and fmod(phase_t, 18.0) > 7.0 and fmod(phase_t, 18.0) < 14.0
 	if world.biome == Biomes.WINTER:
 		var gust := fmod(phase_t, 15.0) > 7.0 and fmod(phase_t, 15.0) < 12.0 and phase_t < length - 3.0
@@ -1259,6 +1425,13 @@ func _hero_rect() -> Rect2:
 
 
 func _autopilot() -> void:
+	if voo.flying:
+		Input.action_release("duck")
+		if voo.y + voo._vy * 0.16 > voo.goal_y + 6.0:
+			Input.action_press("jump")
+		else:
+			Input.action_release("jump")
+		return
 	var jump := false
 	var duck := false
 	for o in director.obstacles:
@@ -1283,7 +1456,13 @@ func _autopilot() -> void:
 
 
 func _update_play(delta: float) -> void:
-	if world.biome == Biomes.MANSION:
+	voo.tick(delta, speed * (1.3 if super_t > 0.0 else 1.0), state == State.PLAY, Input.is_action_pressed("jump"), Input.is_action_pressed("duck"))
+	fuga.tick(delta, speed * (1.3 if super_t > 0.0 else 1.0))
+	if state != State.PLAY:
+		return
+	if world.biome == Biomes.MANSION and mid_st == 1:
+		world.dark.follow(Vector2(HERO_X, GROUND_Y - 80.0 + hero_y * 0.8))
+	elif world.biome == Biomes.MANSION:
 		if not scares.running:
 			scares.start(phase_len if adventure else PHASE_TIME)
 		world.dark.follow(Vector2(HERO_X, GROUND_Y - 80.0 + hero_y * 0.8))
@@ -1298,7 +1477,7 @@ func _update_play(delta: float) -> void:
 		_autopilot()
 	if not adventure:
 		play_time += delta
-	elif phase_t < phase_len:
+	elif phase_t < phase_len and mid_st != 1:
 		play_time += delta * (BOSS_AT if Worlds.is_boss(phase) else PHASE_TIME) / phase_len
 	dtime = play_time * cfg.ease
 	dphase = int(dtime / PHASE_TIME)
@@ -1325,6 +1504,20 @@ func _update_play(delta: float) -> void:
 	if Input.is_action_just_pressed("jump"):
 		jump_buf = 0.0 if challenge.eats_jump() else 0.14
 	jump_buf -= delta
+	if voo.flying:   # no foguete quem manda na altura e o voo
+		hero_y = voo.y
+		hero_vy = 0.0
+		on_ground = false
+		jump_buf = 0.0
+		if randf() < delta * 45.0:
+			var fp := _grab_particle()
+			fp.node.position = Vector2(HERO_X - 105.0, GROUND_Y + hero_y + 14.0 + randf_range(-8.0, 8.0))
+			fp.node.modulate = Color(1.0, randf_range(0.45, 0.9), 0.2)
+			fp.node.scale = Vector2.ONE * randf_range(0.8, 1.5)
+			fp.vel = Vector2(randf_range(-420.0, -260.0), randf_range(-50.0, 50.0))
+			fp.life = 0.4
+			fp.max_life = 0.4
+			fp.grav = 0.0
 	ducking = on_ground and Input.is_action_pressed("duck")
 	if jump_buf > 0.0 and on_ground:
 		hero_vy = JUMP_V * (1.12 if mounted else 1.0) * (0.9 if _low_gravity() else 1.0)
@@ -1339,7 +1532,8 @@ func _update_play(delta: float) -> void:
 		hero_vy = maxf(hero_vy, 2600.0)
 
 	# fisica do heroi
-	_hero_physics(delta)
+	if not voo.flying:
+		_hero_physics(delta)
 
 	# poderes e invulnerabilidade
 	if invul > 0.0:

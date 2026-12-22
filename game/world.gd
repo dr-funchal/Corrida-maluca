@@ -178,6 +178,13 @@ func set_biome(i: int) -> void:
 		cl.modulate = cc
 
 
+## Fuga do gigante: a camera recua 'dx' px; o fundo e os efeitos de tela cheia ficam no lugar.
+func set_cam(dx: float) -> void:
+	position.x += dx
+	for n in [_bg, _storm, snow, other]:
+		n.position.x = -dx
+
+
 ## Atravessou o portal: a mesma cidade vira o Outro Lado, com o Rei Chuvisco ao fundo.
 func cross_portal() -> void:
 	_layers[0].texture = _other_tex

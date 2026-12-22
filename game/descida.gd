@@ -1,0 +1,441 @@
+extends Node2D
+## Descida maluca: ladeira vista de tras, em tres pistas (duas para os menores). Setas trocam de pista, OK/cima pula.
+## O chao e um shader de perspectiva num retangulo so (leve para o Fire TV); o resto sao imagens que crescem.
+## Ninguem perde vida: bater so diminui a velocidade e desfaz o combo.
+
+signal finished(clean: bool)
+signal apple(mult: int)
+
+const ShapeS = preload("res://shape.gd")
+const Art = preload("res://art.gd")
+const UiKit = preload("res://screens/ui_kit.gd")
+const Avatars = preload("res://game/avatars.gd")
+const Modes = preload("res://data/modes.gd")
+
+const W := 1280.0
+const HOR := 300.0         # linha do horizonte
+const GH := 420.0          # altura do chao na tela
+const ME := 1.42           # distancia do heroi (1 = borda de baixo da tela)
+const FAR := 15.0
+const LANE := 345.0
+const HALF := 560.0        # meia largura da pista
+
+const THEMES := {
+	"rio": {"name": "Descida do Rio!", "biome": 6, "back": "amazonia_longe", "ride": "tras_boia", "side": "lado_rio", "kind": 0,
+		"sky": [Color("36b3c9"), Color("e2fbd2")], "track": Color("2aa5d8"), "line": Color("8fe6ff"), "out": Color("3f9a48"), "edge": Color("e8c98a"),
+		"obs": ["croc", "frog", "log", "rock"]},
+	"neve": {"name": "Descida na Neve!", "biome": 11, "back": "inverno_longe", "ride": "tras_treno", "side": "lado_neve", "kind": 1,
+		"sky": [Color("12205e"), Color("b48ae0")], "track": Color("dcecff"), "line": Color("a9c8f4"), "out": Color("b9cdf2"), "edge": Color("7fb4ee"),
+		"obs": ["ourico", "snowman", "pinguins", "rock_ice"]},
+	"ceu": {"name": "Descida do Arco-íris!", "biome": 8, "back": "reino_longe", "ride": "tras_nuvem", "side": "lado_ceu", "kind": 2,
+		"sky": [Color("3f74ec"), Color("ffd9f2")], "track": Color("ffffff"), "line": Color("ffffff"), "out": Color("cfd8ff"), "edge": Color("ffe08a"),
+		"obs": ["teacup", "pumpkin", "hat", "raio"]},
+}
+const SHADER := """shader_type canvas_item;
+uniform float scroll = 0.0;
+uniform float bend = 0.0;
+uniform int kind = 0;
+uniform float lanes = 3.0;
+uniform vec4 track : source_color;
+uniform vec4 line : source_color;
+uniform vec4 outc : source_color;
+uniform vec4 edge : source_color;
+float hash(vec2 p) { p = fract(mod(p, 64.0) * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+vec3 rainbow(float u) { return clamp(abs(mod(u * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); }
+void fragment() {
+	float z = 1.0 / max(UV.y, 0.012);
+	float q = 1.0 - 1.0 / z;
+	float x = ((UV.x - 0.5) * 1280.0 - bend * q * q) * z;
+	float v = z * 1.6 + scroll * 1.6;
+	float ax = abs(x) / 560.0;
+	float near = clamp(1.6 - z * 0.11, 0.0, 1.0);
+	float px = z / 560.0 * 2.5;
+	float n = noise(vec2(x * 0.012, v * 2.2)) - 0.5;
+	vec3 t = track.rgb;
+	if (kind == 0) {
+		float w = noise(vec2(x * 0.010 + sin(v) * 0.4, v * 1.1 + TIME * 1.3));
+		t = mix(track.rgb, line.rgb, smoothstep(0.62, 0.74, w) * 0.75 * near);
+		t *= 0.94 + 0.12 * n;
+	} else if (kind == 1) {
+		t *= 1.0 + 0.09 * n * near;
+		float rut = min(abs(fract((x / 1120.0 + 0.5) * lanes) - 0.36), abs(fract((x / 1120.0 + 0.5) * lanes) - 0.64));
+		t = mix(line.rgb, t, 1.0 - (1.0 - smoothstep(0.012, 0.035 + px, rut)) * 0.8 * near);
+	} else {
+		t = mix(vec3(1.0), rainbow(0.02 + (x / 1120.0 + 0.5) * 0.80), 0.62);
+		t += 0.10 * step(0.5, fract(v * 0.5)) * near;
+	}
+	float ln = abs(fract((x / 1120.0 + 0.5) * lanes + 0.5) - 0.5) * 1120.0 / lanes;
+	float dash = step(0.45, fract(v * 0.6));
+	t = mix(t, vec3(1.0), (1.0 - smoothstep(5.0, 8.0 + z * 1.5, ln)) * dash * 0.55 * near * step(ax, 0.9));
+	vec3 g = outc.rgb * (1.0 + 0.30 * n * near + 0.07 * (step(0.5, fract(v * 0.35)) - 0.5) * near);
+	vec3 e = mix(edge.rgb, vec3(1.0), step(0.5, fract(v * 0.8)) * 0.6 * near);
+	vec3 c = mix(t, e, smoothstep(0.93 - px, 0.93 + px, ax));
+	c = mix(c, g, smoothstep(1.03 - px, 1.03 + px, ax));
+	COLOR = vec4(mix(c, mix(outc.rgb, vec3(1.0), 0.35), smoothstep(8.0, 60.0, z) * 0.6), 1.0);
+}
+"""
+
+var active := false
+var score := 0             # macas da descida
+var hits := 0
+var lane := 1
+var _lanes: Array = []
+var _sky: Polygon2D
+var _back: Array = []
+var _ground: ColorRect
+var _mat: ShaderMaterial
+var _root: Node2D
+var _rider: Node2D
+var _body: Sprite2D
+var _ride: Sprite2D
+var _shadow: Node2D
+var _things: Array = []    # {n, x, z, kind, h, sc, done}
+var _th: Dictionary = {}
+var _t := 0.0
+var _len := 32.0
+var _v := 5.0
+var _vmax := 6.5
+var _ease := 1.0
+var _hard := 1.0
+var _scroll := 0.0
+var _bend := 0.0
+var _px := 0.0
+var _h := 0.0
+var _vh := 0.0
+var _next := 0.0
+var _side := 0.0
+var _rows := 0
+var _free := 1
+var _combo := 0
+var _safe := 0.0
+var _st := ""
+var _end_t := 0.0
+var _title: Label
+var _sub: Label
+var _count: Label
+var _bar: ColorRect
+var _photo: Control
+
+
+func setup() -> void:
+	_sky = Polygon2D.new()
+	_sky.polygon = PackedVector2Array([Vector2(0, 0), Vector2(W, 0), Vector2(W, 340), Vector2(0, 340)])
+	add_child(_sky)
+	for i in 2:
+		var s := Sprite2D.new()
+		s.centered = false
+		add_child(s)
+		_back.append(s)
+	_ground = ColorRect.new()
+	_ground.position = Vector2(0, HOR)
+	_ground.size = Vector2(W, GH)
+	_ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = SHADER
+	_mat = ShaderMaterial.new()
+	_mat.shader = sh
+	_ground.material = _mat
+	add_child(_ground)
+	_root = Node2D.new()
+	add_child(_root)
+	_shadow = _shape(func(c: CanvasItem) -> void:
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.22))
+		c.draw_circle(Vector2.ZERO, 105.0, Color(0, 0, 0.1, 0.28)))
+	_rider = Node2D.new()
+	_root.add_child(_rider)
+	_body = Sprite2D.new()
+	_body.position = Vector2(0, -115)
+	_rider.add_child(_body)
+	_ride = Sprite2D.new()
+	_ride.position = Vector2(0, -52)
+	_rider.add_child(_ride)
+	_title = UiKit.label("", 72, Color(1, 0.88, 0.35), Vector2(0, 120), Vector2(W, 90))
+	_title.add_theme_constant_override("outline_size", 20)
+	_title.z_index = 2000
+	add_child(_title)
+	_sub = UiKit.label("", 36, Color.WHITE, Vector2(0, 215), Vector2(W, 50))
+	_sub.add_theme_constant_override("outline_size", 14)
+	_sub.z_index = 2000
+	add_child(_sub)
+	_count = UiKit.label("0", 52, Color.WHITE, Vector2(1092, 30), Vector2(130, 64))
+	_count.add_theme_constant_override("outline_size", 16)
+	_count.z_index = 2000
+	add_child(_count)
+	var ap := _shape(func(c: CanvasItem) -> void: Art.apple(c), self)
+	ap.position = Vector2(1062, 66)
+	ap.scale = Vector2(1.5, 1.5)
+	ap.z_index = 2000
+	for k in 2:
+		var b := ColorRect.new()
+		b.position = Vector2(390, 48)
+		b.size = Vector2(500, 20)
+		b.color = Color(0.05, 0.05, 0.25, 0.6) if k == 0 else Color(0.35, 0.88, 0.42)
+		b.z_index = 2000
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(b)
+		_bar = b
+	visible = false
+
+
+func _shape(painter: Callable, parent: Node = null) -> ShapeS:
+	var s: ShapeS = ShapeS.new()
+	s.painter = painter
+	(parent if parent != null else _root).add_child(s)
+	return s
+
+
+func start(theme: String, player: int, ease: float, hard: float) -> void:
+	close()
+	active = true
+	visible = true
+	_th = THEMES[theme]
+	_ease = ease
+	_hard = hard
+	_len = Modes.length("descida", ease)
+	_lanes = [-LANE, 0.0, LANE] if ease >= 0.8 else [-LANE * 0.7, LANE * 0.7]
+	lane = 1
+	_free = 1
+	_px = _lanes[lane]
+	_vmax = (5.6 if ease >= 0.8 else 4.2) * lerpf(1.0, hard, 0.7)
+	_v = 2.5
+	_t = 0.0
+	_next = 7.0
+	_side = 0.0
+	_rows = 0
+	_combo = 0
+	score = 0
+	hits = 0
+	_h = 0.0
+	_vh = 0.0
+	_safe = 0.0
+	_st = "run"
+	_sky.vertex_colors = PackedColorArray([_th["sky"][0], _th["sky"][0], _th["sky"][1], _th["sky"][1]])
+	for i in 2:
+		_back[i].texture = load("res://cenarios/%s.png" % _th["back"])
+		_back[i].position.y = HOR + 34.0 - _back[i].texture.get_height()
+	for k in [["track", "track"], ["line", "line"], ["outc", "out"], ["edge", "edge"]]:
+		_mat.set_shader_parameter(k[0], _th[k[1]])
+	_mat.set_shader_parameter("kind", _th["kind"])
+	_mat.set_shader_parameter("lanes", float(_lanes.size()))
+	_body.texture = load("res://cenarios/piloto_%d.png" % (player % 4))
+	_ride.texture = load("res://cenarios/%s.png" % _th["ride"])
+	_photo = Avatars.photo(player, 84.0)
+	if _photo != null:
+		_photo.position = Vector2(60, 26)
+		_photo.z_index = 2000
+		add_child(_photo)
+	_title.text = _th["name"]
+	_sub.text = "Setas: trocar de pista    OK: pular"
+	Sound.play("phase")
+	for z in range(3, 15, 3):   # a paisagem ja comeca cheia
+		_scenery(float(z))
+	_place()
+
+
+func close() -> void:
+	active = false
+	visible = false
+	for th in _things:
+		th["n"].queue_free()
+	_things.clear()
+	if _photo != null:
+		_photo.queue_free()
+		_photo = null
+
+
+func _add(kind: String, x: float, z: float, h: float = 0.0) -> void:
+	var n: Node2D
+	var sc := 1.9
+	match kind:
+		"maca":
+			n = _shape(func(c: CanvasItem) -> void: Art.apple(c))
+			sc = 2.3
+		"rampa", "side", "portao", "raio":
+			var s := Sprite2D.new()
+			s.texture = load("res://cenarios/%s.png" % (_th["side"] if kind == "side" else kind))
+			s.offset = Vector2(0, -s.texture.get_height() * 0.5)
+			_root.add_child(s)
+			n = s
+			sc = {"rampa": 1.05, "side": 2.2, "portao": 3.7, "raio": 1.5}[kind]
+		_:
+			n = _shape(func(c: CanvasItem) -> void: Art.obstacle(c, kind))
+			sc = 2.3
+	_things.append({"n": n, "x": x, "z": z, "kind": kind, "h": h, "sc": sc, "done": false})
+
+
+func _scenery(z: float) -> void:
+	for q in [-1.0, 1.0]:
+		_add("side", q * randf_range(960.0, 1500.0), z + randf_range(-0.6, 0.6))
+
+
+## Uma fileira: uma ou duas pistas fechadas, macas na livre e, as vezes, rampa com macas no ar.
+func _row() -> void:
+	_rows += 1
+	var n := _lanes.size()
+	if _rows % 5 == 0:
+		_add("rampa", _lanes[_free], FAR)
+		for i in 4:
+			_add("maca", _lanes[_free], FAR + 0.9 + float(i) * 0.75, 120.0 + sin(float(i) / 3.0 * PI) * 110.0)
+		for i in n:
+			if i != _free:
+				_add("maca", _lanes[i], FAR + 1.0)
+				_add("maca", _lanes[i], FAR + 1.8)
+		return
+	var old := _free
+	_free = clampi(old + [-1, 1][randi() % 2], 0, n - 1)
+	var closed: Array = []
+	for i in n:
+		if i != _free:
+			closed.append(i)
+	if closed.size() > 1 and (_rows < 4 or randf() > clampf(_hard * 0.55, 0.3, 0.85)):
+		closed = [old] if old != _free else [closed[randi() % closed.size()]]
+	for i in closed:
+		_add(_th["obs"][randi() % _th["obs"].size()], _lanes[i], FAR)
+	for i in 3:
+		_add("maca", _lanes[_free], FAR - 0.5 + float(i) * 0.7)
+
+
+func auto_play() -> void:
+	var best := 1e9
+	var blocked: Array = []
+	for th in _things:
+		if th["kind"] in ["maca", "rampa", "side", "portao"] or th["z"] < ME:
+			continue
+		if th["z"] < best - 0.3:
+			best = th["z"]
+	for th in _things:
+		if not th["kind"] in ["maca", "rampa", "side", "portao"] and absf(th["z"] - best) < 0.4:
+			blocked.append(_lanes.find(th["x"]))
+	if best > 6.5 or not lane in blocked:
+		return
+	for d in [1, -1, 2, -2]:
+		if lane + d >= 0 and lane + d < _lanes.size() and not (lane + d) in blocked:
+			_steer(1 if d > 0 else -1)
+			return
+
+
+func _steer(d: int) -> void:
+	var to := clampi(lane + d, 0, _lanes.size() - 1)
+	if to != lane:
+		lane = to
+		Sound.play("blip")
+
+
+func update(delta: float, auto: bool) -> void:
+	if not active:
+		return
+	_t += delta
+	if auto:
+		auto_play()
+	elif _st == "run":
+		if Input.is_action_just_pressed("left"):
+			_steer(-1)
+		elif Input.is_action_just_pressed("right"):
+			_steer(1)
+		if Input.is_action_just_pressed("jump") and _h <= 0.0:
+			_vh = 620.0
+			Sound.play("jump")
+	_safe -= delta
+	_v = move_toward(_v, _vmax * (1.0 + 0.25 * _t / _len) if _st == "run" else 2.0, delta * 2.6)
+	_scroll = fmod(_scroll + _v * delta, 1000.0)
+	_bend = sin(_t * 0.42) * 330.0 + sin(_t * 0.23 + 1.0) * 160.0
+	_mat.set_shader_parameter("scroll", _scroll)
+	_mat.set_shader_parameter("bend", _bend)
+	if _h > 0.0 or _vh > 0.0:
+		_vh -= 1500.0 * delta
+		_h = maxf(_h + _vh * delta, 0.0)
+		if _h <= 0.0:
+			_vh = 0.0
+			Sound.play("land")
+	_px = lerpf(_px, _lanes[lane], minf(1.0, 11.0 * delta))
+	if _st == "run":
+		_next -= _v * delta
+		if _next <= 0.0 and _t < _len:
+			_next = maxf(4.4 / lerpf(1.0, _hard, 0.6), _v * (0.72 if _ease >= 0.8 else 1.15)) + (2.6 if _rows % 5 == 4 else 0.0)
+			_row()
+		if _t >= _len and _things.all(func(th: Dictionary) -> bool: return th["kind"] in ["side", "portao"] or th["z"] < ME):
+			_st = "gate"
+			_add("portao", 0.0, FAR)
+	_side -= _v * delta
+	if _side <= 0.0:
+		_side = 2.1
+		_scenery(FAR)
+	_advance(delta)
+	_place()
+	if _t > 3.2 and _st != "end":
+		_title.text = ""
+		_sub.text = ""
+	_count.text = str(score)
+	_bar.size.x = 500.0 * clampf(_t / _len, 0.0, 1.0)
+	if _st == "end":
+		_end_t += delta
+		if _end_t > 2.4:
+			close()
+			finished.emit(hits == 0)
+
+
+func _advance(delta: float) -> void:
+	var i := _things.size() - 1
+	while i >= 0:
+		var th: Dictionary = _things[i]
+		th["z"] -= _v * delta
+		if not th["done"] and th["z"] <= ME + 0.12 and th["kind"] != "side":
+			th["done"] = true
+			var aside := absf(float(th["x"]) - _px) > LANE * 0.52
+			match th["kind"]:
+				"maca":
+					if not aside and absf(float(th["h"]) - _h) < 115.0:
+						score += 1
+						_combo += 1
+						apple.emit(mini(1 + _combo / 8, 4))
+						th["z"] = -1.0
+				"rampa":
+					if not aside and _h < 40.0:
+						_vh = 760.0
+						Sound.play("zip")
+				"portao":
+					_st = "end"
+					_end_t = 0.0
+					_title.text = "Descida completa!"
+					_sub.text = "%d maçãs" % score + ("  e um escudo de prêmio!" if hits == 0 else "!")
+					Sound.play("star")
+				_:
+					if not aside and _h < 85.0 and _safe <= 0.0:
+						hits += 1
+						_combo = 0
+						_safe = 1.2
+						_v *= 0.4
+						Sound.play("hit")
+		if th["z"] < 0.72:
+			th["n"].queue_free()
+			_things.remove_at(i)
+		i -= 1
+
+
+func _screen(x: float, z: float, h: float) -> Vector2:
+	var q := 1.0 - 1.0 / z
+	return Vector2(W * 0.5 + x / z + _bend * q * q, HOR + GH / z - h / z * 1.4)
+
+
+func _place() -> void:
+	for i in 2:
+		_back[i].position.x = -fposmod(_bend * 0.35 + 640.0, W) + float(i) * W
+	for th in _things:
+		var z: float = th["z"]
+		var n: Node2D = th["n"]
+		var sc: float = th["sc"] / z
+		n.position = _screen(th["x"], z, float(th["h"]) + (28.0 if th["kind"] == "maca" else 0.0))
+		n.scale = Vector2(sc, sc)
+		n.z_index = int(1500.0 - z * 80.0)
+		n.modulate.a = clampf((FAR + 0.5 - z) * 0.9, 0.0, 1.0)
+	var p := _screen(_px, ME, 0.0)
+	var lean := clampf((_lanes[lane] - _px) / LANE, -1.0, 1.0)
+	_shadow.position = p
+	_shadow.z_index = int(1500.0 - ME * 80.0) - 1
+	_shadow.scale = Vector2.ONE * (1.0 - clampf(_h / 700.0, 0.0, 0.5))
+	_rider.z_index = int(1500.0 - ME * 80.0)
+	_rider.position = p + Vector2(0, 14.0 - _h + sin(_t * 13.0) * (2.5 if _h <= 0.0 else 0.0))
+	_rider.rotation = lean * 0.24 + (sin(_t * 30.0) * 0.18 if _safe > 0.7 else 0.0)
+	_rider.modulate.a = 0.55 if _safe > 0.0 and int(_t * 14.0) % 2 == 0 else 1.0
