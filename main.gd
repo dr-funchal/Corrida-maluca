@@ -378,6 +378,8 @@ func _build_ui() -> void:
 	challenge.setup()
 	challenge.won.connect(boss._on_challenge_won)
 	challenge.lost.connect(boss._on_challenge_lost)
+	challenge.showed.connect(boss.mimic)
+	challenge.struck.connect(_on_boss_struck)
 	boss.challenge = challenge
 	card = PhaseCard.new()
 	ui.add_child(card)
@@ -895,6 +897,14 @@ func _on_boss_defeated() -> void:
 	Events.boss_defeated.emit()
 
 
+## Golpe da sequencia acertou: o chefao balanca e a tela treme.
+func _on_boss_struck(dir: int) -> void:
+	boss.flinch(dir)
+	shake = 0.45 if dir == 2 else (0.14 if challenge.kind == "arrows" else 0.06)
+	if challenge.kind == "arrows":
+		score += 10.0
+
+
 func _on_boss_damaged(hp: int) -> void:
 	hud.set_boss(hp, boss.max_hp)
 	score += 40.0
@@ -1319,6 +1329,9 @@ func _animate_hero(delta: float, sp: float) -> void:
 		pose = "duck"
 	else:
 		pose = "run%d" % (int(run_t * 0.9) % Avatars.RUN_N)
+	var act := challenge.hero_move() if boss.active else {}
+	if not act.is_empty():
+		pose = Avatars.move_pose(sel, act["pose"])
 	if mounted:
 		match pose:
 			"stand":
@@ -1332,6 +1345,14 @@ func _animate_hero(delta: float, sp: float) -> void:
 			_:
 				pose = "m%d" % (int(run_t * 1.2) % Avatars.MOUNT_N)
 	Avatars.set_pose(hero, pose, sel)
+	rt.rotation = 0.0
+	if not act.is_empty():
+		# gira em volta da barriga, nao dos pes
+		var mid := Vector2(0, -85.0)
+		rt.rotation = act["rot"]
+		rt.position += act["off"] + mid - mid.rotated(act["rot"])
+	challenge.hero_pos = rt.position
+	world.shadow.position.x = HERO_X + (act["off"].x if not act.is_empty() else 0.0)
 	Avatars.tick_costumes(hero, t)
 	if invul > 0.0 and super_t <= 0.0:
 		rt.visible = int(t * 16.0) % 2 == 0

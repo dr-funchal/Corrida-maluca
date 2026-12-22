@@ -11,6 +11,8 @@ const MOUNT_N := 8   # quadros de corrida montado (montaria/<prefixo>_m0..m7.png
 
 const POSES := ["stand", "duck", "jump", "slide"]
 const RUN_N := 4  # quadros do ciclo de corrida (<prefixo>_r0.png ...)
+## golpes na luta contra o chefao (<prefixo>_cima.png ...); sem a imagem, usa a pose parecida
+const MOVES := {"cima": "jump", "baixo": "slide", "poder": "jump"}
 const PHOTO_DIR := "res://fotos/"
 const SHADER_CODE := """shader_type canvas_item;
 uniform float radius = 80.0;
@@ -54,11 +56,20 @@ static func _load_poses(i: int) -> Dictionary:
 		d[p] = load("res://personagens/%s_%s.png" % [pre, p])
 	for r in RUN_N:
 		d["run%d" % r] = load("res://personagens/%s_r%d.png" % [pre, r])
+	for mv in MOVES:
+		var vp := "res://personagens/%s_%s.png" % [pre, mv]
+		if ResourceLoader.exists(vp):
+			d[mv] = load(vp)
 	for m in MOUNT_N:
 		var mp := "res://montaria/%s_m%d.png" % [pre, m]
 		if ResourceLoader.exists(mp):
 			d["m%d" % m] = load(mp)
 	return d
+
+
+static func move_pose(i: int, move: String) -> String:
+	_ensure()
+	return move if _poses[i].has(move) else MOVES.get(move, move)
 
 
 static func has_mount(i: int) -> bool:

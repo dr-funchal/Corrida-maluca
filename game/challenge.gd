@@ -2,18 +2,28 @@ extends Node2D
 ## Desafios que machucam o chefao, usando so os dois botoes do jogo (pular e abaixar):
 ##   ball     devolver a bola dourada: pular quando ela entra no circulo
 ##   buckets  apagar o fogo: pegar baldes de agua (pulando ou abaixando) entre as bolas de fogo
-##   arrows   repetir a sequencia de setas
+##   arrows   repetir a sequencia de setas. Cada tecla certa vira um golpe na hora: para cima = salto que
+##            lanca uma estrela na cabeca do chefao; para baixo = rasteira que manda fogo pelo chao.
+##            Sequencia completa = voadora giratoria. Enquanto mostra as setas, o proprio chefao pula ou se abaixa.
 ##   mash     golpe final: apertar bem rapido para encher a barra (nao da para perder)
 ## Errar nunca tira vida: avisa por 'lost' e o chefao faz mais uma rodada.
 
 signal won
 signal lost
+signal showed(dir: int)         # o chefao imita a seta mostrada (0 pula, 1 se abaixa)
+signal struck(dir: int)         # um golpe acertou o chefao (0 alto, 1 baixo, 2 voadora)
 
 const ShapeS = preload("res://shape.gd")
 const Art = preload("res://art.gd")
 
 const GROUND_Y := 596.0
 const HERO_X := 270.0
+const SHOT_TIME := 0.30         # tempo do golpe ate o chefao
+const DASH_AT := 0.30           # a voadora sai depois que o ultimo golpe acerta
+const DASH_HIT := 0.68
+const DASH_END := 1.35
+const STAR := preload("res://icones/star.png")
+const FLAME := preload("res://icones/flame.png")
 const GOLD := Color(1.0, 0.86, 0.25)
 const GREEN := Color(0.30, 0.85, 0.42)
 const BLUE := Color(0.30, 0.62, 1.0)
@@ -21,6 +31,7 @@ const BLUE := Color(0.30, 0.62, 1.0)
 var kind := ""                  # "" = nenhum desafio
 var auto := false               # piloto automatico (demonstracao e testes)
 var boss_pos := Vector2(1080, 400)
+var hero_pos := Vector2(HERO_X, GROUND_Y)   # pes do heroi, atualizado pelo main
 
 var _easy := false
 var _level := 0                 # mundo (0..2)
@@ -45,6 +56,11 @@ var _showing := true
 var _idx := 0
 var _idle := 0.0
 var _last_shown := -1
+var _shots: Array = []          # golpes no ar: [direcao, tempo]
+var _booms: Array = []          # explosoes: [posicao, tempo, cor, tamanho]
+var _act := -1                  # movimento do heroi agora (0 cima, 1 baixo)
+var _act_t := 0.0
+var _dash_hit := false
 # golpe final
 var _bar := 0.0
 var _auto_t := 0.0
@@ -65,6 +81,10 @@ func start(k: String, level: int, easy: bool, hits: int, director) -> void:
 	_done_t = -1.0
 	_tries = 0
 	_auto_t = 0.0
+	_shots.clear()
+	_booms.clear()
+	_act = -1
+	_dash_hit = false
 	visible = true
 	match k:
 		"ball":
@@ -128,9 +148,10 @@ func update(delta: float, sp: float) -> void:
 		return
 	_t += delta
 	queue_redraw()
+	_tick_strikes(delta)
 	if _done_t >= 0.0:
 		_done_t += delta
-		if _done_t > 0.75:
+		if _done_t > (DASH_END + 0.05 if kind == "arrows" else 0.75):
 			stop()
 			won.emit()
 		return
@@ -226,6 +247,7 @@ func _update_arrows(delta: float, jump: bool, duck: bool) -> void:
 		var k := int(floorf(_show_t / _step())) if _show_t >= 0.0 else -1
 		if k != _last_shown and k >= 0 and k < _seq.size():
 			_last_shown = k
+			showed.emit(int(_seq[k]))
 			Sound.play("apple4" if int(_seq[k]) == 0 else "apple1")
 		if _show_t >= _step() * float(_seq.size()) + 0.2:
 			_showing = false
@@ -238,14 +260,69 @@ func _update_arrows(delta: float, jump: bool, duck: bool) -> void:
 		var pressed := 0 if jump else 1
 		_idle = 0.0
 		if pressed == int(_seq[_idx]):
-			Sound.play("apple4" if pressed == 0 else "apple1")
+			Sound.play("zip")
 			_idx += 1
+			_act = pressed
+			_act_t = 0.0
+			_shots.append([pressed, 0.0])
 			if _idx >= _seq.size():
 				_win()
 		elif not _fail_try(3):
 			_begin_show()
 	elif _idle > 5.0:
 		_begin_show()   # demorou: mostra de novo, sem contar erro
+
+
+func _tick_strikes(delta: float) -> void:
+	_act_t += delta
+	if _act_t > 0.38:
+		_act = -1
+	for b in _booms:
+		b[1] += delta
+	_booms = _booms.filter(func(b: Array) -> bool: return b[1] < 0.5)
+	for sh in _shots:
+		sh[1] += delta
+		if sh[1] >= SHOT_TIME:
+			_booms.append([_target(sh[0]), 0.0, GOLD if sh[0] == 0 else Color(1.0, 0.5, 0.15), 1.0 if kind == "arrows" else 0.6])
+			Sound.play("smash" if kind == "arrows" else "land")
+			struck.emit(sh[0])
+	_shots = _shots.filter(func(x: Array) -> bool: return x[1] < SHOT_TIME)
+	if kind == "arrows" and _done_t >= 0.0:
+		if _done_t < DASH_AT and _done_t + delta >= DASH_AT:
+			Sound.play("power")
+		if _done_t >= DASH_HIT and not _dash_hit:
+			_dash_hit = true
+			_booms.append([boss_pos + Vector2(-50, 10), 0.0, GOLD, 2.4])
+			Sound.play("smash")
+			Sound.play("phase")
+			struck.emit(2)
+
+
+## Onde cada golpe acerta: cabeca ou pes do chefao.
+func _target(dir: int) -> Vector2:
+	return boss_pos + (Vector2(-50, -80) if dir == 0 else Vector2(-60, 150))
+
+
+## Movimento do heroi durante a sequencia: {} ou {off, rot, pose}. So visual: a fisica continua igual.
+func hero_move() -> Dictionary:
+	if kind == "mash":
+		if _done_t >= 0.0:
+			return {"off": Vector2(20, -40), "rot": 0.0, "pose": "poder"}
+		return {"off": Vector2(18.0, -46.0) * sin(_act_t / 0.38 * PI), "rot": 0.0, "pose": "cima"} if _act == 0 else {}
+	if kind != "arrows":
+		return {}
+	if _done_t >= DASH_AT and _done_t < DASH_END:
+		var goal := Vector2(boss_pos.x - HERO_X - 130.0, -150.0)
+		if _done_t < DASH_HIT:
+			var u := (_done_t - DASH_AT) / (DASH_HIT - DASH_AT)
+			return {"off": goal * u + Vector2(0, -170.0 * sin(u * PI)), "rot": u * TAU * 2.0, "pose": "poder"}
+		var v := (_done_t - DASH_HIT) / (DASH_END - DASH_HIT)
+		return {"off": goal * (1.0 - v) + Vector2(0, -190.0 * sin(v * PI)), "rot": -v * TAU, "pose": "jump"}
+	if _act == 0:
+		return {"off": Vector2(24.0, -70.0 if auto else -20.0) * sin(_act_t / 0.38 * PI), "rot": -0.12, "pose": "cima"}
+	if _act == 1:
+		return {"off": Vector2(70.0 * sin(_act_t / 0.38 * PI), 0), "rot": 0.0, "pose": "baixo"}
+	return {}
 
 
 # ------------------------------------------------------------------- golpe final
@@ -260,6 +337,10 @@ func _update_mash(delta: float, jump: bool) -> void:
 	_bar += delta * (0.05 if _easy else 0.02)
 	if jump:
 		_bar += 0.13 if _easy else 0.075
+		_act = 0
+		_act_t = 0.0
+		if _shots.size() < 5:
+			_shots.append([0, 0.0])
 		Sound.play("apple%d" % clampi(1 + int(_bar * 4.0), 1, 4))
 	if _bar >= 1.0:
 		_bar = 1.0
@@ -308,8 +389,10 @@ func _draw() -> void:
 				_draw_water()
 		"arrows":
 			_draw_arrows(pulse)
+			_draw_strikes()
 		"mash":
 			_draw_mash(pulse)
+			_draw_strikes()
 
 
 func _draw_ball(pulse: float) -> void:
@@ -339,7 +422,10 @@ func _draw_water() -> void:
 
 
 func _draw_arrows(pulse: float) -> void:
-	_text("Olhe com atenção..." if _showing else "Agora repita!", 224, 40, Color.WHITE if _showing else GOLD)
+	if _done_t >= DASH_AT:
+		_text("SUPER GOLPE!", 224, 60, GOLD)
+		return
+	_text("Olhe o chefão..." if _showing else "Agora ataque!", 224, 40, Color.WHITE if _showing else GOLD)
 	var n := _seq.size()
 	for i in n:
 		var p := Vector2(640.0 + (float(i) - float(n - 1) / 2.0) * 128.0, 316)
@@ -357,6 +443,46 @@ func _draw_arrows(pulse: float) -> void:
 		else:
 			# os menores continuam vendo as setas; os maiores precisam lembrar
 			_button(p, 50.0 * (pulse if i == _idx else 0.9), dir if _easy else 2, col if _easy else Color(0.45, 0.42, 0.62))
+
+
+func _pic(tex: Texture2D, p: Vector2, size: float, rot: float, col: Color = Color.WHITE) -> void:
+	draw_set_transform(p, rot, Vector2.ONE * size / 256.0)
+	draw_texture(tex, Vector2(-128, -128), col)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Golpes voando, explosoes e o rastro da voadora.
+func _draw_strikes() -> void:
+	var hand := hero_pos + Vector2(50.0, -120.0)
+	for sh in _shots:
+		var goal := _target(sh[0])
+		for k in range(6, -1, -1):   # rastro: posicoes um pouco antes
+			var u := clampf(float(sh[1]) / SHOT_TIME - float(k) * 0.055, 0.0, 1.0)
+			var fade := 1.0 - float(k) / 7.0
+			if sh[0] == 0:
+				var p := hand.lerp(goal, u) + Vector2(0, -150.0 * sin(u * PI))
+				if k > 0:
+					draw_circle(p, 34.0 * fade, Color(BLUE.lightened(0.4), 0.5 * fade))
+				else:
+					_pic(STAR, p, 120.0, _t * 16.0)
+			else:
+				var q := Vector2(lerpf(hand.x, goal.x, u), GROUND_Y - 34.0 - 26.0 * fade)
+				_pic(FLAME, q, 60.0 + 80.0 * fade, 0.35, Color(1, 1, 1, fade))
+	for b in _booms:
+		var v: float = float(b[1]) / 0.5
+		var r: float = (40.0 + 110.0 * sqrt(v)) * float(b[3])
+		var col: Color = b[2]
+		draw_circle(b[0], r * 0.75, Color(col, 0.75 * (1.0 - v) * (1.0 - v)))
+		draw_circle(b[0], r * 0.45, Color(1, 1, 0.85, 0.9 * (1.0 - v) * (1.0 - v)))
+		draw_arc(b[0], r, 0.0, TAU, 40, Color(1, 1, 1, 1.0 - v), 10.0 * (1.0 - v) + 1.0)
+		for i in 10:
+			var d := Vector2.from_angle(TAU * float(i) / 10.0 + 0.3)
+			_pic(STAR, b[0] + d * r * 1.15, 46.0 * float(b[3]) * (1.0 - v * 0.6), v * 5.0 + float(i), Color(1, 1, 1, 1.0 - v))
+	# energia juntando em volta do heroi a cada acerto
+	if kind == "arrows" and not _showing and _done_t < DASH_AT and _idx > 0:
+		for i in _idx * 3:
+			var a := _t * 6.0 + TAU * float(i) / float(_idx * 3)
+			draw_circle(hero_pos + Vector2(0, -85.0) + Vector2(cos(a) * 72.0, sin(a) * 96.0), 9.0, Color(GOLD, 0.9))
 
 
 func _draw_mash(pulse: float) -> void:

@@ -35,6 +35,10 @@ var _last_end := 0.0           # quando o ultimo golpe termina de passar pelo he
 var _clock := 0.0
 var _gap := 1.4
 var _queue: Array = []         # desafios que faltam para machucar
+var _flinch_t := 0.0           # levou um golpe da sequencia
+var _flinch := 0
+var _mimic_t := 0.0            # imita a seta mostrada
+var _mimic := 0
 var _hurt_t := 0.0
 var _laugh_t := 0.0
 var _fire_t := 0.0
@@ -94,6 +98,8 @@ func start(cycle: int, director, easy: bool) -> void:
 	_last_end = 0.0
 	_hurt_t = 0.0
 	_laugh_t = 0.0
+	_flinch_t = 0.0
+	_mimic_t = 0.0
 	_fire_t = 0.0
 	_lob_t = -1.0
 	active = true
@@ -223,6 +229,43 @@ func _on_challenge_lost() -> void:
 	_t = 0.0
 
 
+## Mostra a seta com o corpo: 0 pula, 1 se abaixa.
+func mimic(dir: int) -> void:
+	_mimic = dir
+	_mimic_t = 0.55
+
+
+## Reage a um golpe da sequencia: 0 na cabeca, 1 nos pes, 2 voadora.
+func flinch(dir: int) -> void:
+	_flinch = dir
+	_flinch_t = 0.6 if dir == 2 else 0.32
+
+
+## So o desenho se mexe; a posicao da luta continua a mesma.
+func _move_art(delta: float) -> void:
+	_flinch_t = maxf(0.0, _flinch_t - delta)
+	_mimic_t = maxf(0.0, _mimic_t - delta)
+	var off := Vector2.ZERO
+	var rot := 0.0
+	var sc := Vector2.ONE
+	if _mimic_t > 0.0:
+		var u := sin(_mimic_t / 0.55 * PI)
+		if _mimic == 0:
+			off.y = -95.0 * u
+			sc = Vector2(1.0 - 0.08 * u, 1.0 + 0.10 * u)
+		else:
+			sc = Vector2(1.0 + 0.16 * u, 1.0 - 0.36 * u)
+	if _flinch_t > 0.0:
+		var v := sin(_flinch_t / (0.6 if _flinch == 2 else 0.32) * PI)
+		off += [Vector2(36, -8), Vector2(10, -46), Vector2(60, -60)][_flinch] * v
+		rot = [0.22, -0.16, 0.5][_flinch] * v
+	for n in [_sprite, _code_art]:
+		n.position = off
+		n.rotation = rot
+		n.scale = sc
+		n.modulate = Color(1.6, 1.5, 1.3) if _flinch_t > 0.0 and int(_flinch_t * 24.0) % 2 == 0 else Color.WHITE
+
+
 func update(delta: float, sp: float) -> void:
 	if not active:
 		return
@@ -278,8 +321,9 @@ func update(delta: float, sp: float) -> void:
 		rotation = sin(_anim * 7.0) * 0.09 if _state == "stunned" else 0.0
 	var cycle_idx: Array = [0, 1, 2, 1]
 	var pose := "idle%d" % int(cycle_idx[int(_anim * 3.5) % 4])
-	if _hurt_t > 0.0 or _state == "stunned" or _state == "flee":
+	if _hurt_t > 0.0 or _flinch_t > 0.0 or _state == "stunned" or _state == "flee":
 		pose = "hurt"
 	elif _fire_t > 0.0:
 		pose = "windup" if _fire_t > 0.35 else "throw"
 	_pose(pose)
+	_move_art(delta)
