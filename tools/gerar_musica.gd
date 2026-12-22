@@ -1,7 +1,7 @@
 extends SceneTree
 ## Ferramenta (so para o desenvolvimento): compoe as musicas do jogo e salva em audio/musica_N.wav
 ##   0 Campo   1 Deserto   2 Neve   3 Doces   4 Espaco   5 Superpoder
-##   6 Restaurante   7 Amazonia   8 China Antiga   9 Reino Magico   10 Franca Encantada   11 Final
+##   6 Restaurante   7 Amazonia   8 China Antiga   9 Reino Magico   10 Franca Encantada   11 Final   12 Mansao do Susto
 ## Para gerar so algumas: acrescente os numeros no fim, ex.: ... gerar_musica.gd -- 6 7
 ## Uso: godot --headless --path . --script tools/gerar_musica.gd
 
@@ -10,7 +10,7 @@ var _rng := 987654321
 
 
 func _init() -> void:
-	var names := ["Campo", "Deserto", "Neve", "Doces", "Espaço", "Superpoder", "Restaurante", "Amazônia", "China Antiga", "Reino Mágico", "França Encantada", "Final"]
+	var names := ["Campo", "Deserto", "Neve", "Doces", "Espaço", "Superpoder", "Restaurante", "Amazônia", "China Antiga", "Reino Mágico", "França Encantada", "Final", "Mansão do Susto"]
 	var only := OS.get_cmdline_user_args()
 	for i in names.size():
 		if not only.is_empty() and not str(i) in only:
@@ -218,6 +218,19 @@ func _spec(i: int) -> Dictionary:
 				"pad": 0.0, "lp": 0.6,
 				"drums": {"kick": [0, 3, 10], "kick2": [0, 3, 6, 10], "snare": [4, 12, 14], "fill": [4, 10, 12, 13, 14, 15],
 					"hat": [0, 2, 4, 6, 8, 10, 12], "open": [14], "kick_vol": 0.5, "snare_vol": 0.22, "hat_vol": 0.1, "crash": 0.1},
+			}
+		12:  # MANSAO DO SUSTO: caixinha de musica torta sobre baixo que anda na ponta dos pes
+			return {
+				"bpm": 92, "root": 57, "scale": [0, 2, 3, 6, 7, 8, 11], "lift": 12,
+				"lead": [[8, 0, 0, 7, 0, 0, 4, 0], [5, 0, 0, 0, 3, 0, 0, 0], [6, 0, 0, 5, 0, 0, 2, 0], [4, 0, 0, 0, 0, 0, 7, 0],
+					[8, 0, 10, 0, 0, 9, 0, 0], [7, 0, 0, 4, 0, 0, 0, 0], [3, 0, 4, 0, 6, 0, 7, 0], [4, 0, 0, 0, 0, 0, 0, 0]],
+				"chords": [[33, [57, 60, 63, 69]], [33, [57, 60, 64, 68]], [41, [53, 56, 60, 65]], [40, [56, 59, 62, 68]],
+					[33, [57, 60, 63, 69]], [39, [57, 60, 63, 66]], [41, [53, 56, 60, 65]], [40, [56, 59, 62, 68]]],
+				"lead_type": 1, "lead_vol": 0.20, "lead_len": 6.0, "vib": 0.006,
+				"bass_type": 5, "bass_vol": 0.30, "bass_pat": [0, -99, -99, 6, -99, -99, 1, -99],
+				"arp_type": 2, "arp_vol": 0.05, "arp_len": 1.4, "arp_step": 4, "arp_shift": 12, "arp_seq": [0, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 3, 0, 0, 0],
+				"pad": 0.05, "lp": 0.34,
+				"drums": {"kick": [0, 3], "snare": [], "hat": [4, 12], "open": [], "kick_vol": 0.30, "snare_vol": 0.0, "hat_vol": 0.05},
 			}
 		2:  # NEVE: sinos e brilho, calma e magica
 			return {

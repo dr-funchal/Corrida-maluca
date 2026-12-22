@@ -7,13 +7,13 @@ const BASE := {"river": 40.0, "wax": 24.0}
 const CENTERED := ["firework"]
 const IDS := ["burger", "soda", "pizza", "pudding", "croc", "jaguar", "anaconda", "frog", "river",
 	"panda", "bao", "lion", "lantern", "firework", "hat", "pumpkin", "teacup", "lamp",
-	"clock", "candle", "teapot", "rose", "wax"]
+	"clock", "candle", "teapot", "rose", "wax", "bau", "mao", "caixa"]
 
 static var _tex: Dictionary = {}
 
 
 static func has(kind: String) -> bool:
-	return kind in IDS
+	return kind in IDS and ResourceLoader.exists("res://cenarios/%s.png" % kind)
 
 
 static func obstacle(c: CanvasItem, kind: String) -> void:

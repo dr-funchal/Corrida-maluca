@@ -35,13 +35,24 @@ const LIST := [
 	 "g_dark": Color(0.42, 0.30, 0.60), "tuft": Color(0.90, 0.78, 1.00), "decor": 8, "cloud": Color(1.00, 0.93, 1.00, 0.95), "obstacles": ["hat", "pumpkin", "teacup", "lamp"]},
 	{"name": "França Encantada", "sky_top": Color("5d6fd0"), "sky_bot": Color("ffd3b8"), "far": Color(0.74, 0.68, 0.84), "mid": Color(0.44, 0.62, 0.50),
 	 "tree": 9, "tree_col": Color(0.44, 0.62, 0.50), "g_top": Color(0.66, 0.62, 0.70), "g_hi": Color(0.82, 0.78, 0.86), "g_dirt": Color(0.46, 0.42, 0.54),
-	 "g_dark": Color(0.36, 0.32, 0.44), "tuft": Color(0.82, 0.78, 0.86), "decor": 9, "cloud": Color(1.00, 0.90, 0.88, 0.90), "obstacles": ["clock", "candle", "teapot", "rose"]}
+	 "g_dark": Color(0.36, 0.32, 0.44), "tuft": Color(0.82, 0.78, 0.86), "decor": 9, "cloud": Color(1.00, 0.90, 0.88, 0.90), "obstacles": ["clock", "candle", "teapot", "rose"]},
+	# Mansao do Susto: so entra no jogo quando as imagens existem (ver mansion_ready)
+	{"name": "Mansão do Susto", "sky_top": Color("0d0a1c"), "sky_bot": Color("2c2248"), "far": Color(0.17, 0.13, 0.28), "mid": Color(0.24, 0.17, 0.33),
+	 "tree": 10, "tree_col": Color(0.24, 0.17, 0.33), "g_top": Color(0.40, 0.27, 0.26), "g_hi": Color(0.52, 0.36, 0.32), "g_dirt": Color(0.26, 0.16, 0.19),
+	 "g_dark": Color(0.18, 0.11, 0.15), "tuft": Color(0.40, 0.27, 0.26), "decor": 10, "cloud": Color(0.4, 0.35, 0.5, 0.0), "obstacles": ["bau", "mao", "caixa"]}
 ]
+const MANSION := 10
+
+static var test_mansion := false   # so para testes: abre a fase antes de as imagens existirem
+
+
+static func mansion_ready() -> bool:
+	return test_mansion or ResourceLoader.exists("res://cenarios/mansao_longe.png")
 
 
 static func count() -> int:
-	return LIST.size()
+	return LIST.size() if mansion_ready() else MANSION
 
 
 static func name_of(i: int) -> String:
-	return LIST[i % LIST.size()]["name"]
+	return LIST[i % count()]["name"]

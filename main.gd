@@ -29,6 +29,7 @@ const MapScreen = preload("res://screens/map.gd")
 const PhaseCard = preload("res://screens/phase_card.gd")
 const Ending = preload("res://screens/ending.gd")
 const Challenge = preload("res://game/challenge.gd")
+const Scares = preload("res://game/scares.gd")
 const Quests = preload("res://data/quests.gd")
 const Costumes = preload("res://data/costumes.gd")
 const Boss = preload("res://game/boss.gd")
@@ -143,6 +144,7 @@ var map: MapScreen
 var card: PhaseCard
 var ending: Ending
 var challenge: Challenge
+var scares: Scares
 var adventure := false
 var phase_t := 0.0            # relogio da fase atual
 var phase_apples := 0
@@ -373,6 +375,9 @@ func _build_ui() -> void:
 	hud = Hud.new()
 	ui.add_child(hud)
 	hud.setup()
+	scares = Scares.new()
+	add_child(scares)
+	scares.setup()
 	challenge = Challenge.new()
 	ui.add_child(challenge)
 	challenge.setup()
@@ -715,7 +720,10 @@ func _process(delta: float) -> void:
 		State.SCREEN:
 			if active_screen != null:
 				active_screen.update(delta)
-	world.update(delta, speed * (1.25 if ice_t > 0.0 and state == State.PLAY else 1.0))
+	if scares.running and state != State.PLAY:
+		scares.stop()
+		world.dark.set_level(1.0)
+	world.update(delta, 0.0 if scares.frozen() else speed * (1.25 if ice_t > 0.0 and state == State.PLAY else 1.0))
 	if toast_t > 0.0:
 		toast_t -= delta
 		if toast_t <= 0.0:
@@ -951,6 +959,7 @@ func _begin_phase(p: int) -> void:
 	on_ground = true
 	jump_buf = 0.0
 	speed = 300.0
+	scares.stop()
 	var b := Worlds.biome_of(p)
 	var wn := Worlds.world_of(p)
 	world.set_biome(b)
@@ -1203,6 +1212,17 @@ func _autopilot() -> void:
 
 
 func _update_play(delta: float) -> void:
+	if world.biome == Biomes.MANSION:
+		if not scares.running:
+			scares.start()
+		world.dark.follow(Vector2(HERO_X, GROUND_Y - 80.0 + hero_y * 0.8))
+		if scares.update(delta, world.dark):
+			shake = 0.5
+			invul = maxf(invul, 1.6)   # tempo para se recuperar do susto
+		if scares.frozen():
+			return
+	elif scares.running:
+		scares.stop()
 	if (autotest and not fuzz) or demo:
 		_autopilot()
 	if not adventure or phase_t < (BOSS_AT if Worlds.is_boss(phase) else PHASE_TIME):

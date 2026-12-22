@@ -6,6 +6,7 @@ extends Node2D
 const ShapeS = preload("res://shape.gd")
 const Art = preload("res://art.gd")
 const Biomes = preload("res://data/biomes.gd")
+const Dark = preload("res://game/dark.gd")
 
 const W := 1280.0
 const GROUND_Y := 596.0
@@ -14,7 +15,7 @@ const DAY_LEN := 120.0
 
 ## cenarios com imagens 3D em cenarios/<nome>_{longe,meio,chao}.png (feitas por tools/cenarios3d);
 ## os outros usam o desenho de art.gd
-const SCENES := {5: "restaurante", 6: "amazonia", 7: "china", 8: "reino", 9: "franca"}
+const SCENES := {5: "restaurante", 6: "amazonia", 7: "china", 8: "reino", 9: "franca", 10: "mansao"}
 const LAYER_BOTTOM := [580.0, 660.0, 724.0]   # borda de baixo de cada faixa na tela
 
 var biome := 0
@@ -26,6 +27,7 @@ var obs_root: Node2D
 var item_root: Node2D
 var hero_root: Node2D
 var fx_root: Node2D
+var dark: Dark           # escuridao com lanterna (Mansao do Susto)
 var shadow: Node2D
 
 var _bg: Node2D
@@ -93,6 +95,9 @@ func setup() -> void:
 	for i in 2:
 		_wind.append(_shape(_storm, func(c: CanvasItem) -> void: Art.sand_wind(c), Vector2(i * W, 0)))
 	_storm.visible = false
+	dark = Dark.new()
+	add_child(dark)
+	dark.setup()
 	fx_root = Node2D.new()
 	add_child(fx_root)
 
@@ -110,6 +115,8 @@ func _strip(i: int) -> Sprite2D:
 
 func _set_pictures() -> void:
 	var id: String = SCENES.get(biome, "")
+	if id != "" and not ResourceLoader.exists("res://cenarios/%s_longe.png" % id):
+		id = ""
 	for i in 3:
 		_layers[i].visible = id != ""
 		_layers[i].texture = load("res://cenarios/%s_%s.png" % [id, ["longe", "meio", "chao"][i]]) if id != "" else null
@@ -135,10 +142,13 @@ func set_biome(i: int) -> void:
 		n.queue_redraw()
 	_set_pictures()
 	Events.biome_changed.emit(biome)
-	_sun.visible = biome != 4
+	dark.set_on(biome == Biomes.MANSION)
+	_sun.visible = biome != 4 and biome != Biomes.MANSION
+	_moon.visible = biome != Biomes.MANSION
+	_stars.visible = biome != Biomes.MANSION
 	var cc: Color = Art.pal["cloud"]
 	for cl in _clouds:
-		cl.visible = biome != 4
+		cl.visible = biome != 4 and biome != Biomes.MANSION
 		cl.modulate = cc
 
 
@@ -181,5 +191,9 @@ func update(delta: float, speed: float) -> void:
 	var dusk := clampf(1.0 - absf(day) / 0.3, 0.0, 1.0)
 	var tint := Color.WHITE.lerp(Color(1.0, 0.78, 0.62), dusk * 0.55)
 	var nm := night * (0.5 if biome == 4 else 0.85)
+	if biome == Biomes.MANSION:   # dentro de casa: a luz nao muda com a hora
+		tint = Color.WHITE
+		nm = 0.0
+		night = 0.0
 	_bg.modulate = tint.lerp(Color(0.50, 0.55, 0.88), nm)
 	obs_root.modulate = Color.WHITE.lerp(Color(0.78, 0.82, 1.0), night * 0.7)

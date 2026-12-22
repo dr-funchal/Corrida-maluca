@@ -32,7 +32,7 @@ const K_PET := 4
 const K_MOUNT := 5
 const K_BUCKET := 6
 ## a novidade de cada cenario aparece sempre: um a cada SIGN_EVERY desafios
-const SIGNATURE := ["hole", "hopper", "ice", "jelly", "meteor", "jelly", "hole", "meteor", "hopper", "ice"]
+const SIGNATURE := ["hole", "hopper", "ice", "jelly", "meteor", "jelly", "hole", "meteor", "hopper", "ice", "hopper"]
 ## desenho proprio de cada novidade no 4o mundo: [padrao de sempre] -> obstaculo do cenario
 const SKIN := {5: {"jelly": "pudding"}, 6: {"hole": "river"}, 7: {"meteor": "firework"}, 9: {"ice": "wax"}}
 const SIGN_EVERY := 4

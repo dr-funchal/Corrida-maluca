@@ -6,8 +6,8 @@ const RATE := 22050            # taxa das musicas pre-geradas (audio/musica_N.wa
 const SFX_RATE := 16000        # taxa dos efeitos sintetizados
 const MUSIC_DB := -12.0
 ## ganho por faixa (dB): 0 Campo, 1 Deserto, 2 Neve, 3 Doces, 4 Espaco, 5 Superpoder,
-##   6 Restaurante, 7 Amazonia, 8 China Antiga, 9 Reino Magico, 10 Franca Encantada, 11 Final
-const MUSIC_GAIN := [0.0, 2.0, 4.5, 3.0, 3.5, 0.0, 2.0, 2.5, 3.0, 3.5, 2.5, 2.5]
+##   6 Restaurante, 7 Amazonia, 8 China Antiga, 9 Reino Magico, 10 Franca Encantada, 11 Final, 12 Mansao do Susto
+const MUSIC_GAIN := [0.0, 2.0, 4.5, 3.0, 3.5, 0.0, 2.0, 2.5, 3.0, 3.5, 2.5, 2.5, 3.5]
 const SUPER_TRACK := 5
 const ENDING_TRACK := 11
 const Players = preload("res://data/players.gd")
@@ -25,7 +25,7 @@ var _next := 0
 var _music: AudioStreamPlayer
 var _tracks: Array = []
 var _cur := -1
-var _pos := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+var _pos := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var _tw: Tween
 var _biome := 0
 var _star := false
@@ -36,6 +36,8 @@ func _ready() -> void:
 	music_on = bool(Save.get_setting("music", true))
 	voice_on = bool(Save.get_setting("voice", true))
 	_build_sfx()
+	for n in ["grito", "trovao", "porta"]:   # Mansao do Susto (tools/gerar_sustos.py)
+		sfx[n] = load("res://audio/susto_%s.wav" % n)
 	for i in 6:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = -4.0
@@ -117,9 +119,10 @@ func _on_run_end(s: Dictionary) -> void:
 
 
 func _on_biome(b: int) -> void:
-	_biome = b if b < SUPER_TRACK else b + 1   # a faixa 5 e a do superpoder
+	# a faixa 5 e a do superpoder e a 11 a do final: os cenarios pulam essas duas
+	_biome = b if b < SUPER_TRACK else (b + 1 if b + 1 < ENDING_TRACK else b + 2)
 	if not _star:
-		music(b)
+		music(_biome)
 
 
 func _on_star_start() -> void:
@@ -237,6 +240,16 @@ func play(n: String) -> void:
 	_next = (_next + 1) % _players.size()
 	p.stream = sfx[n]
 	p.play()
+
+
+## Silencio de repente: e o que faz o susto funcionar.
+func hush(secs: float) -> void:
+	if _duck_tw != null:
+		_duck_tw.kill()
+	AudioServer.set_bus_volume_db(_bus, -40.0)
+	_duck_tw = create_tween()
+	_duck_tw.tween_interval(secs)
+	_duck_tw.tween_method(func(v: float) -> void: AudioServer.set_bus_volume_db(_bus, v), -24.0, 0.0, 1.2)
 
 
 func back_to_world_music() -> void:
