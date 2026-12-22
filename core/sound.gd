@@ -6,8 +6,8 @@ const RATE := 22050            # taxa das musicas pre-geradas (audio/musica_N.wa
 const SFX_RATE := 16000        # taxa dos efeitos sintetizados
 const MUSIC_DB := -12.0
 ## ganho por faixa (dB): 0 Campo, 1 Deserto, 2 Neve, 3 Doces, 4 Espaco, 5 Superpoder,
-##   6 Restaurante, 7 Amazonia, 8 China Antiga, 9 Reino Magico, 10 Franca Encantada, 11 Final, 12 Mansao do Susto, 13 Reino do Inverno
-const MUSIC_GAIN := [0.0, 2.0, 4.5, 3.0, 3.5, 0.0, 2.0, 2.5, 3.0, 3.5, 2.5, 2.5, 3.5, 3.0]
+##   6 Restaurante, 7 Amazonia, 8 China Antiga, 9 Reino Magico, 10 Franca Encantada, 11 Final, 12 Mansao do Susto, 13 Reino do Inverno, 14 Cidade do Outro Lado
+const MUSIC_GAIN := [0.0, 2.0, 4.5, 3.0, 3.5, 0.0, 2.0, 2.5, 3.0, 3.5, 2.5, 2.5, 3.5, 3.0, 3.0]
 const SUPER_TRACK := 5
 const ENDING_TRACK := 11
 const Players = preload("res://data/players.gd")
@@ -25,7 +25,9 @@ var _next := 0
 var _music: AudioStreamPlayer
 var _tracks: Array = []
 var _cur := -1
-var _pos := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+var _pos := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+var _fast := false         # reta final: musica mais rapida
+var _warp := false         # do outro lado do portal a musica fica mais grave
 var _tw: Tween
 var _biome := 0
 var _star := false
@@ -36,7 +38,7 @@ func _ready() -> void:
 	music_on = bool(Save.get_setting("music", true))
 	voice_on = bool(Save.get_setting("voice", true))
 	_build_sfx()
-	for n in ["grito", "trovao", "porta", "vento"]:   # Mansao do Susto e nevasca (tools/gerar_sustos.py)
+	for n in ["grito", "trovao", "porta", "vento", "portal", "chuvisco"]:   # Mansao, nevasca e portal (tools/gerar_sustos.py)
 		sfx[n] = load("res://audio/susto_%s.wav" % n)
 	for i in 6:
 		var p := AudioStreamPlayer.new()
@@ -98,13 +100,15 @@ func _connect_events() -> void:
 
 ## Reta final da fase: a musica acelera.
 func _on_stretch(on: bool) -> void:
-	_music.pitch_scale = 1.14 if on else 1.0
+	_fast = on
+	_set_pitch()
 	if on:
 		say("final")
 
 
 func _on_run_end(s: Dictionary) -> void:
 	_on_stretch(false)
+	warp(false)
 	if bool(s.get("won", false)):
 		_star = false
 		return   # o final do jogo tem a festa propria
@@ -120,9 +124,20 @@ func _on_run_end(s: Dictionary) -> void:
 
 func _on_biome(b: int) -> void:
 	# a faixa 5 e a do superpoder e a 11 a do final: os cenarios pulam essas duas
+	warp(false)
 	_biome = b if b < SUPER_TRACK else (b + 1 if b + 1 < ENDING_TRACK else b + 2)
 	if not _star:
 		music(_biome)
+
+
+## Outro Lado: a musica do cenario toca mais lenta e grave (a do superpoder continua normal).
+func warp(on: bool) -> void:
+	_warp = on
+	_set_pitch()
+
+
+func _set_pitch() -> void:
+	_music.pitch_scale = (1.14 if _fast else 1.0) * (0.84 if _warp and _cur != SUPER_TRACK else 1.0)
 
 
 func _on_star_start() -> void:
@@ -276,6 +291,7 @@ func music(i: int) -> void:
 func _apply(i: int) -> void:
 	var st: AudioStreamWAV = _tracks[i]
 	_music.stream = st
+	_set_pitch()
 	_music.play(fmod(float(_pos[i]), st.get_length()))
 	_music.stream_paused = not music_on
 

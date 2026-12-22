@@ -3,8 +3,8 @@ extends RefCounted
 ## Vencer o chefao do ultimo mundo termina o jogo (tela de festa) e libera a corrida infinita.
 
 const Biomes = preload("res://data/biomes.gd")
-## fases com cenario proprio no mundo da noite (no lugar do Deserto e da Neve repetidos)
-const SPECIAL := {11: Biomes.MANSION, 12: Biomes.WINTER}
+## fases com cenario proprio no mundo da noite (no lugar do Deserto, da Neve e dos Doces repetidos)
+const SPECIAL := {11: Biomes.MANSION, 12: Biomes.WINTER, 13: Biomes.CITY}
 const COUNT := 4
 const PER_WORLD := 5
 const TOTAL := COUNT * PER_WORLD
@@ -13,7 +13,7 @@ const NAMES := ["Mundo do Robô", "Mundo do Dragão", "Mundo do Golem", "Mundo d
 const CYCLE := [0.10, 0.42, 0.56, 0.10]
 ## novidade de cada cenario (texto do aviso)
 const NEWS := ["Cuidado com os buracos!", "Lá vem a tempestade de areia!", "O gelo faz escorregar!", "Pise na gelatina para voar!", "Aqui os pulos são de astronauta!",
-	"Pule no pudim para voar!", "Cuidado com o rio e o jacaré!", "Olha os fogos caindo do céu!", "Pó de fada: pulos bem altos!", "O salão encerado escorrega!", "Ligue a lanterna... tem alguém aí?", "Cuidado com a nevasca e o lago gelado!"]
+	"Pule no pudim para voar!", "Cuidado com o rio e o jacaré!", "Olha os fogos caindo do céu!", "Pó de fada: pulos bem altos!", "O salão encerado escorrega!", "Ligue a lanterna... tem alguém aí?", "Cuidado com a nevasca e o lago gelado!", "O que será que tem depois do portal?"]
 
 
 static func world_of(phase: int) -> int:

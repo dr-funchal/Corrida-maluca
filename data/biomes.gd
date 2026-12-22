@@ -36,17 +36,21 @@ const LIST := [
 	{"name": "França Encantada", "sky_top": Color("5d6fd0"), "sky_bot": Color("ffd3b8"), "far": Color(0.74, 0.68, 0.84), "mid": Color(0.44, 0.62, 0.50),
 	 "tree": 9, "tree_col": Color(0.44, 0.62, 0.50), "g_top": Color(0.66, 0.62, 0.70), "g_hi": Color(0.82, 0.78, 0.86), "g_dirt": Color(0.46, 0.42, 0.54),
 	 "g_dark": Color(0.36, 0.32, 0.44), "tuft": Color(0.82, 0.78, 0.86), "decor": 9, "cloud": Color(1.00, 0.90, 0.88, 0.90), "obstacles": ["clock", "candle", "teapot", "rose"]},
-	# fases 12 e 13 (uma folha de imagens cada; ver tools/preparar_folha.gd)
+	# fases 12 a 14 (uma folha de imagens cada; ver tools/preparar_folha.gd)
 	{"name": "Mansão do Susto", "sky_top": Color("0d0a1c"), "sky_bot": Color("2c2248"), "far": Color(0.17, 0.13, 0.28), "mid": Color(0.24, 0.17, 0.33),
 	 "tree": 10, "tree_col": Color(0.24, 0.17, 0.33), "g_top": Color(0.40, 0.27, 0.26), "g_hi": Color(0.52, 0.36, 0.32), "g_dirt": Color(0.26, 0.16, 0.19),
 	 "g_dark": Color(0.18, 0.11, 0.15), "tuft": Color(0.40, 0.27, 0.26), "decor": 10, "cloud": Color(0.4, 0.35, 0.5, 0.0), "obstacles": ["bau", "mao", "caixa"]},
 	{"name": "Reino do Inverno", "sky_top": Color("12205e"), "sky_bot": Color("b48ae0"), "far": Color(0.45, 0.52, 0.85), "mid": Color(0.70, 0.78, 0.98),
 	 "tree": 11, "tree_col": Color(0.70, 0.78, 0.98), "g_top": Color(0.90, 0.92, 1.0), "g_hi": Color(1, 1, 1), "g_dirt": Color(0.35, 0.70, 0.88),
-	 "g_dark": Color(0.25, 0.55, 0.78), "tuft": Color(0.90, 0.92, 1.0), "decor": 11, "cloud": Color(1, 1, 1, 0.0), "obstacles": ["ourico", "treno", "pinguins"]}
+	 "g_dark": Color(0.25, 0.55, 0.78), "tuft": Color(0.90, 0.92, 1.0), "decor": 11, "cloud": Color(1, 1, 1, 0.0), "obstacles": ["ourico", "treno", "pinguins"]},
+	{"name": "Cidade do Outro Lado", "sky_top": Color("06303a"), "sky_bot": Color("2a8f8c"), "far": Color(0.20, 0.45, 0.50), "mid": Color(0.45, 0.30, 0.45),
+	 "tree": 12, "tree_col": Color(0.45, 0.30, 0.45), "g_top": Color(0.55, 0.48, 0.62), "g_hi": Color(0.68, 0.60, 0.74), "g_dirt": Color(0.30, 0.22, 0.32),
+	 "g_dark": Color(0.22, 0.15, 0.25), "tuft": Color(0.55, 0.48, 0.62), "decor": 12, "cloud": Color(1, 1, 1, 0.0), "obstacles": ["fliperama", "triciclo", "poste"]}
 ]
 const MANSION := 10
 const WINTER := 11
-const OWN_LIGHT := [MANSION, WINTER]   # a imagem ja tem ceu e luz: sem sol, lua, nuvens e hora do dia
+const CITY := 12
+const OWN_LIGHT := [MANSION, WINTER, CITY]   # a imagem ja tem ceu e luz: sem sol, lua, nuvens e hora do dia
 
 
 static func count() -> int:

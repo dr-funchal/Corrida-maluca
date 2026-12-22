@@ -4,11 +4,11 @@ extends RefCounted
 ## CENTERED: imagens que giram ou caem, desenhadas pelo centro.
 
 const BASE := {"river": 40.0, "wax": 24.0, "lago": 36.0}
-const CENTERED := ["firework", "coruja"]
+const CENTERED := ["firework", "coruja", "morcego"]
 const IDS := ["burger", "soda", "pizza", "pudding", "croc", "jaguar", "anaconda", "frog", "river",
 	"panda", "bao", "lion", "lantern", "firework", "hat", "pumpkin", "teacup", "lamp",
 	"clock", "candle", "teapot", "rose", "wax", "bau", "mao", "caixa",
-	"ourico", "treno", "pinguins", "coruja", "lago"]
+	"ourico", "treno", "pinguins", "coruja", "lago", "fliperama", "triciclo", "poste", "morcego"]
 
 static var _tex: Dictionary = {}
 

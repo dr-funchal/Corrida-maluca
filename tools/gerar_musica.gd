@@ -10,7 +10,7 @@ var _rng := 987654321
 
 
 func _init() -> void:
-	var names := ["Campo", "Deserto", "Neve", "Doces", "Espaço", "Superpoder", "Restaurante", "Amazônia", "China Antiga", "Reino Mágico", "França Encantada", "Final", "Mansão do Susto", "Reino do Inverno"]
+	var names := ["Campo", "Deserto", "Neve", "Doces", "Espaço", "Superpoder", "Restaurante", "Amazônia", "China Antiga", "Reino Mágico", "França Encantada", "Final", "Mansão do Susto", "Reino do Inverno", "Cidade do Outro Lado"]
 	var only := OS.get_cmdline_user_args()
 	for i in names.size():
 		if not only.is_empty() and not str(i) in only:
@@ -231,6 +231,20 @@ func _spec(i: int) -> Dictionary:
 				"arp_type": 2, "arp_vol": 0.05, "arp_len": 1.4, "arp_step": 4, "arp_shift": 12, "arp_seq": [0, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 3, 0, 0, 0],
 				"pad": 0.05, "lp": 0.34,
 				"drums": {"kick": [0, 3], "snare": [], "hat": [4, 12], "open": [], "kick_vol": 0.30, "snare_vol": 0.0, "hat_vol": 0.05},
+			}
+		14:  # CIDADE DO OUTRO LADO: sintetizador noturno, baixo pulsando e arpejo que nao para
+			return {
+				"bpm": 124, "root": 57, "scale": [0, 2, 3, 5, 7, 8, 10], "lift": 12,
+				"lead": [[8, 0, 0, 7, 0, 5, 0, 0], [6, 0, 0, 7, 0, 4, 0, 0], [5, 0, 0, 6, 0, 8, 0, 10], [9, 0, 7, 0, 5, 0, 0, 0],
+					[8, 0, 0, 10, 0, 12, 0, 0], [11, 0, 10, 0, 8, 0, 7, 0], [6, 0, 8, 0, 10, 0, 9, 7], [8, 0, 0, 0, 5, 0, 0, 0]],
+				"chords": [[45, [57, 60, 64, 69]], [41, [57, 60, 65, 69]], [48, [60, 64, 67, 72]], [43, [59, 62, 67, 71]],
+					[45, [57, 60, 64, 69]], [38, [57, 62, 65, 69]], [41, [57, 60, 65, 69]], [43, [59, 62, 67, 71]]],
+				"lead_type": 0, "lead_vol": 0.14, "lead_len": 2.6, "vib": 0.010,
+				"bass_type": 5, "bass_vol": 0.32, "bass_pat": [0, 0, 0, 0, 0, 0, 12, 0],
+				"arp_type": 4, "arp_vol": 0.07, "arp_len": 1.3, "arp_step": 1, "arp_shift": 12, "arp_seq": [0, 1, 2, 3, 1, 2, 3, 2, 0, 1, 2, 3, 2, 3, 1, 2],
+				"pad": 0.05, "lp": 0.5,
+				"drums": {"kick": [0, 8], "kick2": [0, 8, 14], "snare": [4, 12], "fill": [4, 12, 13, 14, 15], "hat": [2, 6, 10, 14], "open": [],
+					"kick_vol": 0.50, "snare_vol": 0.22, "hat_vol": 0.08, "crash": 0.12},
 			}
 		13:  # REINO DO INVERNO: valsa de sinos com passo de aventura
 			return {

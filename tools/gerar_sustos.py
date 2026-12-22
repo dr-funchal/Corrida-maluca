@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sons da Mansao do Susto e da nevasca, feitos so com contas: audio/susto_{grito,trovao,porta,vento}.wav"""
+"""Sons da Mansao do Susto e da nevasca, feitos so com contas: audio/susto_{grito,trovao,porta,vento,portal,chuvisco}.wav"""
 import math, os, random, struct, wave
 R = 22050
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -45,4 +45,18 @@ def vento(d=4.5):
         a += k * (random.uniform(-1, 1) - b - 0.12 * a); b += k * a   # filtro que assobia
         out.append(b * math.sin(math.pi * t / d))
     return out
+def portal(d=1.6):
+    out, f = [], 0.0
+    for i in range(int(d * R)):
+        t = i / R; f += (180 + 700 * (t / d) ** 2 + 60 * math.sin(t * 38)) / R   # redemoinho que sobe
+        out.append((math.sin(2 * math.pi * f) + 0.5 * math.sin(4.02 * math.pi * f)) * math.sin(math.pi * t / d) ** 0.7)
+    return out
+def chuvisco(d=2.2):
+    out, a, f = [], 0.0, 0.0
+    for i in range(int(d * R)):
+        t = i / R; a += 0.4 * (random.uniform(-1, 1) - a); f += (74 + 14 * math.sin(t * 9)) / R
+        v = a * (0.6 + 0.4 * math.sin(t * 60)) + math.tanh(3 * math.sin(2 * math.pi * f)) * 0.6   # tv sem sinal e ronco
+        out.append(v * math.sin(math.pi * t / d) ** 0.6)
+    return out
 grava("vento", vento(), 0.5); grava("grito", grito()); grava("trovao", trovao(), 0.8); grava("porta", porta(), 0.6)
+grava("portal", portal(), 0.6); grava("chuvisco", chuvisco(), 0.5)

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Ferramenta (so para o desenvolvimento): recorta a folha de uma fase (uma imagem so) e monta as faixas do cenario.
-## Uso: godot --headless --path . --script tools/preparar_folha.gd -- mansao|inverno arte-nova/FOLHA.png
+## Uso: godot --headless --path . --script tools/preparar_folha.gd -- mansao|inverno|cidade arte-nova/FOLHA.png
 
 const W := 1280
 const OUT := "res://cenarios/"
@@ -14,6 +14,10 @@ const BOX := {
 	"ourico": [13, 495, 263, 695], "treno": [287, 510, 555, 703], "pinguins": [598, 453, 748, 712],
 	"raposa": [15, 734, 259, 1009], "coruja": [270, 733, 550, 947], "lago": [500, 902, 869, 1004],
 	"placa": [848, 730, 1051, 1008], "arbusto": [1048, 790, 1303, 1005], "lanterna": [1340, 721, 1515, 1008],
+	"cidade": [28, 18, 471, 415], "outro": [525, 18, 968, 415], "chuvisco": [992, 0, 1526, 428],
+	"fliperama": [22, 442, 215, 688], "triciclo": [147, 477, 572, 683], "poste": [539, 436, 709, 687],
+	"robo": [2, 722, 259, 997], "morcego": [241, 734, 551, 963], "portal": [524, 715, 728, 1006],
+	"loja": [742, 716, 997, 994], "banca": [1019, 720, 1272, 997], "moita": [1270, 744, 1534, 990],
 }
 var _src: Image
 
@@ -25,6 +29,8 @@ func _init() -> void:
 	_src.fix_alpha_edges()
 	if a[0] == "mansao":
 		_mansao()
+	elif a[0] == "cidade":
+		_cidade()
 	else:
 		_inverno()
 	print(a[0], " pronta")
@@ -92,6 +98,48 @@ func _inverno() -> void:
 	_cut("lago", 500, 62).save_png(OUT + "lago.png")
 
 
+func _cidade() -> void:
+	# a mesma cidade dos dois lados do portal
+	for n in ["cidade", "outro"]:
+		var far := _new(W, 623)
+		var p := _cut(n, 640, 623)
+		far.blit_rect(p, Rect2i(0, 0, 640, 623), Vector2i.ZERO)
+		p.flip_x()
+		far.blit_rect(p, Rect2i(0, 0, 640, 623), Vector2i(640, 0))
+		for y in 623:   # tudo opaco
+			for x in W:
+				far.set_pixel(x, y, Color(far.get_pixel(x, y), 1.0))
+		far.save_png(OUT + n + "_longe.png")
+	var mid := _new(W, 440)
+	for m in [["loja", 190, 1.05], ["moita", 420, 0.52], ["banca", 650, 0.90], ["robo", 850, 0.62], ["moita", 1080, 0.72]]:
+		_put(mid, m[0], m[1], 362, m[2])
+	mid.save_png(OUT + "cidade_meio.png")
+	# chao: as pedras de cima ficam mais fundas, para o heroi pisar nelas
+	var n := 40
+	var x0 := 768
+	var wd := 754
+	var im := _src.get_region(Rect2i(x0, 498, wd, 172))
+	for x in n:
+		var f := float(x + 1) / float(n + 1)
+		for y in 172:
+			im.set_pixel(wd - n + x, y, im.get_pixel(wd - n + x, y).lerp(_src.get_pixel(x0 - n + x, 498 + y), f))
+	for y in 172:
+		for x in wd:
+			im.set_pixel(x, y, Color(im.get_pixel(x, y), 1.0))
+	var top := im.get_region(Rect2i(0, 0, wd, 20))
+	var low := im.get_region(Rect2i(0, 20, wd, 152))
+	top.resize(640, 46, Image.INTERPOLATE_LANCZOS)
+	low.resize(640, 129, Image.INTERPOLATE_LANCZOS)
+	var floor_ := _new(W, 166)
+	for i in 2:
+		floor_.blit_rect(top, Rect2i(0, 0, 640, 46), Vector2i(i * 640, 0))
+		floor_.blit_rect(low, Rect2i(0, 0, 640, 120), Vector2i(i * 640, 46))
+	floor_.save_png(OUT + "cidade_chao.png")
+	_obstacles([["fliperama", 0.42], ["triciclo", 0.44], ["poste", 0.46], ["morcego", 0.36]], Color(0.70, 1.0, 0.92))
+	_cut("chuvisco", 0, 0, 1.0).save_png(OUT + "chuvisco.png")
+	_cut("portal", 0, 0, 1.15).save_png(OUT + "portal.png")
+
+
 ## Obstaculos com um halo em volta, para se destacarem do cenario.
 func _obstacles(list: Array, halo: Color) -> void:
 	for o in list:
@@ -122,7 +170,7 @@ func _new(w: int, h: int) -> Image:
 func _cut(n: String, w: int, h: int, k: float = 1.0) -> Image:
 	var b: Array = BOX[n]
 	var im := _src.get_region(Rect2i(b[0], b[1], b[2] - b[0] + 1, b[3] - b[1] + 1))
-	if not n in ["parede", "floresta"]:
+	if not n in ["parede", "floresta", "cidade", "outro"]:
 		_only_main(im)
 	im.resize(w if w > 0 else int(im.get_width() * k), h if h > 0 else int(im.get_height() * k), Image.INTERPOLATE_LANCZOS)
 	return im

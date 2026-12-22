@@ -8,6 +8,7 @@ const Art = preload("res://art.gd")
 const Biomes = preload("res://data/biomes.gd")
 const Snow = preload("res://game/snow.gd")
 const Dark = preload("res://game/dark.gd")
+const OtherSide = preload("res://game/outro_lado.gd")
 
 const W := 1280.0
 const GROUND_Y := 596.0
@@ -16,7 +17,7 @@ const DAY_LEN := 120.0
 
 ## cenarios com imagens 3D em cenarios/<nome>_{longe,meio,chao}.png (feitas por tools/cenarios3d);
 ## os outros usam o desenho de art.gd
-const SCENES := {5: "restaurante", 6: "amazonia", 7: "china", 8: "reino", 9: "franca", 10: "mansao", 11: "inverno"}
+const SCENES := {5: "restaurante", 6: "amazonia", 7: "china", 8: "reino", 9: "franca", 10: "mansao", 11: "inverno", 12: "cidade"}
 const LAYER_BOTTOM := [580.0, 660.0, 724.0]   # borda de baixo de cada faixa na tela
 
 var biome := 0
@@ -29,6 +30,7 @@ var item_root: Node2D
 var hero_root: Node2D
 var fx_root: Node2D
 var snow: Snow           # neve caindo e nevasca (Reino do Inverno)
+var other: OtherSide     # depois do portal (Cidade do Outro Lado)
 var dark: Dark           # escuridao com lanterna (Mansao do Susto)
 var shadow: Node2D
 
@@ -45,6 +47,7 @@ var _clouds: Array = []
 var _layers: Array = []      # faixas 3D: longe, meio, chao
 var _cloud_pics: Array = []
 var _ghost: Sprite2D
+var _other_tex: Texture2D
 var storm := 0.0         # tempestade de areia: 0 nada .. 1 forte (vai ate o alvo aos poucos)
 var storm_on := false
 var _storm: Node2D
@@ -79,6 +82,9 @@ func setup() -> void:
 		cl.add_child(pic)
 		_cloud_pics.append(pic)
 	_layers.append(_strip(0))
+	other = OtherSide.new()
+	other.setup()
+	_bg.add_child(other.king)
 	for i in 2:
 		_mid.append(_shape(_bg, func(c: CanvasItem) -> void: Art.mid_hills(c), Vector2(i * W, 0)))
 	_layers.append(_strip(1))
@@ -107,6 +113,7 @@ func setup() -> void:
 	snow = Snow.new()
 	add_child(snow)
 	snow.setup()
+	add_child(other)
 	dark = Dark.new()
 	add_child(dark)
 	dark.setup()
@@ -161,10 +168,22 @@ func set_biome(i: int) -> void:
 	_moon.visible = not own
 	_stars.visible = not own
 	snow.set_on(biome == Biomes.WINTER)
+	other.set_on(false)
+	_layers[1].modulate = Color.WHITE
+	_layers[2].modulate = Color.WHITE
+	_other_tex = load("res://cenarios/outro_longe.png") if biome == Biomes.CITY else null   # pronta antes do portal
 	var cc: Color = Art.pal["cloud"]
 	for cl in _clouds:
 		cl.visible = biome != 4 and not own
 		cl.modulate = cc
+
+
+## Atravessou o portal: a mesma cidade vira o Outro Lado, com o Rei Chuvisco ao fundo.
+func cross_portal() -> void:
+	_layers[0].texture = _other_tex
+	_layers[1].modulate = Color(0.95, 0.62, 1.0)
+	_layers[2].modulate = Color(0.92, 0.72, 1.0)
+	other.set_on(true)
 
 
 ## Anda o cenario na velocidade 'speed' e atualiza o dia e a noite.
@@ -194,6 +213,7 @@ func update(delta: float, speed: float) -> void:
 	else:
 		_ghost.visible = false
 	snow.tick(delta, speed)
+	other.tick(delta)
 	storm = move_toward(storm, 1.0 if storm_on else 0.0, delta * 0.8)
 	_storm.visible = storm > 0.0
 	if storm > 0.0:
@@ -216,7 +236,7 @@ func update(delta: float, speed: float) -> void:
 	var tint := Color.WHITE.lerp(Color(1.0, 0.78, 0.62), dusk * 0.55)
 	var nm := night * (0.5 if biome == 4 else 0.85)
 	if biome in Biomes.OWN_LIGHT:   # a luz nao muda com a hora; o fundo mais escuro destaca os obstaculos
-		tint = Color(0.62, 0.60, 0.78) if biome == Biomes.MANSION else Color(0.80, 0.82, 0.94)
+		tint = Color(0.62, 0.60, 0.78) if biome == Biomes.MANSION else (Color(0.62, 0.62, 0.74) if biome == Biomes.CITY else Color(0.80, 0.82, 0.94))
 		nm = 0.0
 		night = 0.0
 	_bg.modulate = tint.lerp(Color(0.50, 0.55, 0.88), nm)

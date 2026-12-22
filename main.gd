@@ -153,6 +153,8 @@ var phase_hits := 0
 var boss_done := false
 var sprinting := false
 var finish_node: Node2D
+var portal: Sprite2D          # Cidade do Outro Lado: atravessado na metade da fase
+var portal_st := 0            # 0 ainda nao, 1 chegando, 2 atravessado
 var clear_t := 0.0
 var phase_len := 45.0         # duracao da fase atual (s)
 var adapt := 1.0              # ajuste automatico (Save.skill), so na aventura
@@ -344,6 +346,10 @@ func _build_world() -> void:
 	boss.missed.connect(func() -> void: _banner("Há há há! Tente de novo!", 1.4))
 	finish_node = _shape(world.obs_root, func(c: CanvasItem) -> void: Art.finish(c))
 	finish_node.visible = false
+	portal = Sprite2D.new()
+	portal.visible = false
+	world.obs_root.add_child(portal)
+	world.other.roared.connect(func() -> void: Sound.play("chuvisco"))
 	for i in 64:
 		var p := Part.new()
 		p.node = _shape(world.fx_root, func(c: CanvasItem) -> void: Art.dot(c))
@@ -466,6 +472,8 @@ func _clear_dynamic() -> void:
 	boss.reset()
 	boss_cycle = -1
 	finish_node.visible = false
+	portal.visible = false
+	portal_st = 0
 	card.close()
 	world.storm_on = false
 	_set_sprint(false)
@@ -972,10 +980,15 @@ func _begin_phase(p: int) -> void:
 	director.clear()
 	director.hold = false
 	finish_node.visible = false
+	portal.visible = false
+	portal_st = 0
+	if b == Biomes.CITY:
+		portal.texture = load("res://cenarios/portal.png")
 	hud.set_phase_text("Fase %d de %d: %s" % [p + 1, Worlds.TOTAL, Biomes.name_of(b)])
 	hud.start_track(Worlds.is_boss(p))
 	hud.set_boss(-1)
-	_banner("Fase %d: %s!" % [p + 1, Biomes.name_of(b)], 2.2)
+	var nm := Biomes.name_of(b)
+	_banner(("Fase %d: %s!" % [p + 1, nm]) if nm.length() <= 16 else nm + "!", 2.2)   # nome comprido vai sozinho, para caber na TV
 	hud.toast(Worlds.NEWS[b], 3.2)
 	if p % Worlds.PER_WORLD != 0:
 		director.start_rain(3.0)
@@ -1014,6 +1027,8 @@ func _update_phase(delta: float, sp: float) -> void:
 		if gust and not world.snow.gust_on:
 			Sound.play("vento")
 		world.snow.gust_on = gust
+	if world.biome == Biomes.CITY:
+		_update_portal(delta, sp, length)
 	if not bossy and phase_t >= length - SPRINT_TIME and not sprinting and not finish_node.visible:
 		_set_sprint(true)
 		_banner("Reta final!", 1.4)
@@ -1040,6 +1055,35 @@ func _update_phase(delta: float, sp: float) -> void:
 		finish_node.position.x -= sp * delta
 		if finish_node.position.x <= HERO_X:
 			_phase_clear()
+
+
+## Portal da Cidade do Outro Lado: vem sozinho pela rua, com espaco livre antes e depois, e sempre se atravessa.
+func _update_portal(delta: float, sp: float, length: float) -> void:
+	if portal_st == 0 and phase_t > length * 0.5:
+		portal_st = 1
+		director.hold = true
+		var px := 1500.0
+		for o in director.obstacles:
+			px = maxf(px, o.x + o.hw + sp * 0.9)
+		portal.position = Vector2(px, GROUND_Y + 16.0 - portal.texture.get_height() * 0.5)
+		portal.visible = true
+		_banner("Olha o portal!", 1.4)
+	elif portal.visible:
+		portal.position.x -= sp * delta
+		var k := 1.0 + 0.03 * sin(t * 6.0)
+		portal.scale = Vector2(k, 2.0 - k)
+		if portal_st == 1 and portal.position.x <= HERO_X:
+			portal_st = 2
+			director.hold = false
+			world.cross_portal()
+			Sound.play("portal")
+			Sound.warp(true)
+			_flash(Color(0.75, 1.0, 0.45))
+			_burst(Vector2(HERO_X, 440), Color(1.0, 0.45, 0.85), 24, 420.0)
+			_banner("O Outro Lado!", 1.8)
+			hud.toast("O Rei Chuvisco ruge e puxa você!", 3.0)
+		if portal.position.x < -300.0:
+			portal.visible = false
 
 
 func _phase_clear() -> void:
@@ -1267,6 +1311,7 @@ func _update_play(delta: float) -> void:
 	if sprinting:
 		target *= 1.12
 	target *= 1.0 - 0.22 * world.snow.gust   # vento contra na nevasca
+	target *= 1.0 + 0.10 * world.other.roar * (0.5 if cfg.ease < 0.8 else 1.0)   # o Rei Chuvisco puxa
 	speed = move_toward(speed, target, 160.0 * delta)
 	ice_t -= delta
 	var sp := speed * (1.3 if super_t > 0.0 else 1.0) * (1.25 if ice_t > 0.0 else 1.0)

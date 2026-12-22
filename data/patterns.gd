@@ -1,7 +1,7 @@
 extends RefCounted
 ## Padroes de obstaculos. Entram na sorte quando a dificuldade (dphase/dtime) alcanca o minimo.
 ## "biomes" (opcional): so aparece nesses cenarios (0 Campo, 1 Deserto, 2 Neve, 3 Doces, 4 Espaco,
-##   5 Restaurante, 6 Amazonia, 7 China Antiga, 8 Reino Magico, 9 Franca Encantada, 10 Mansao do Susto, 11 Reino do Inverno).
+##   5 Restaurante, 6 Amazonia, 7 China Antiga, 8 Reino Magico, 9 Franca Encantada, 10 Mansao do Susto, 11 Reino do Inverno, 12 Cidade do Outro Lado).
 ## "min_world" (opcional): so a partir desse mundo da aventura (0 a 3).
 ## O codigo que cria cada padrao esta em game/director.gd (_spawn_pattern), pelo id.
 
@@ -17,7 +17,7 @@ const LIST := [
 	{"id": "hops", "min_phase": 1, "min_time": 0.0, "weight": 1.6},
 	{"id": "eagle", "min_phase": 1, "min_time": 0.0, "weight": 1.2},
 	{"id": "combo", "min_phase": 1, "min_time": 0.0, "weight": 1.4},
-	{"id": "hopper", "min_phase": 1, "min_time": 0.0, "weight": 2.2, "biomes": [1, 3, 8, 10]},
+	{"id": "hopper", "min_phase": 1, "min_time": 0.0, "weight": 2.2, "biomes": [1, 3, 8, 10, 12]},
 	{"id": "meteor", "min_phase": 0, "min_time": 18.0, "weight": 2.6, "biomes": [4, 7]},
 	{"id": "zigzag", "min_phase": 2, "min_time": 0.0, "weight": 1.5},
 	{"id": "flock", "min_phase": 2, "min_time": 0.0, "weight": 1.3},
