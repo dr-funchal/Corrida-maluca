@@ -9,6 +9,8 @@ signal smashed(o)
 signal item_taken(it)
 signal zone_touched(o)   # gelo ou gelatina: nao machuca, muda o movimento
 
+const UiKit = preload("res://screens/ui_kit.gd")
+const Costumes = preload("res://data/costumes.gd")
 const ShapeS = preload("res://shape.gd")
 const Art = preload("res://art.gd")
 const Biomes = preload("res://data/biomes.gd")
@@ -95,6 +97,7 @@ var dtime := 0.0
 var biome := 0
 var lives := 3
 var shield := false
+var pet_id := "toto"      # qual companheiro aparece na bolha
 var want_pet := false      # o companheiro pode aparecer (tem, esta equipado e juntou macas)
 var want_mount := false
 var ease := 1.0
@@ -187,6 +190,15 @@ func help_heart() -> void:
 ## Cria agora um padrao da tabela (usado pelo chefao). Devolve o comprimento extra.
 func spawn_now(pat: String, sp: float) -> float:
 	return _spawn_pattern(pat, sp)
+
+
+## Bolha com a figura 3D do ajudante (companheiro ou montaria).
+func _bubble(icon: String, col: Color) -> Node2D:
+	var n := _make_shape(func(c: CanvasItem) -> void:
+		c.draw_circle(Vector2.ZERO, 38.0, Color(col, 0.4))
+		c.draw_arc(Vector2.ZERO, 38.0, 0.0, TAU, 32, col.lightened(0.5), 4.0))
+	n.add_child(UiKit.icon(icon, Vector2(0, -2), 64))
+	return n
 
 
 func _make_shape(painter: Callable) -> ShapeS:
@@ -312,7 +324,7 @@ func _spawn_item(kind: int, x: float, y: float, fall: float = 0.0) -> Item:
 	it.x = x
 	it.y = y
 	it.phase = _rng.randf() * TAU
-	it.key = "item%d" % kind
+	it.key = "item%d" % kind if kind != K_PET else "item_" + pet_id
 	it.vy = fall
 	it.ty = y
 	it.node = _pool.acquire(it.key, _item_root, func() -> Node2D:
@@ -324,9 +336,9 @@ func _spawn_item(kind: int, x: float, y: float, fall: float = 0.0) -> Item:
 			K_SHIELD:
 				return _make_shape(func(c: CanvasItem) -> void: Art.shield_item(c))
 			K_PET:
-				return _make_shape(func(c: CanvasItem) -> void: Art.pet_item(c))
+				return _bubble(Costumes.PETS[pet_id], Color(1.0, 0.7, 0.85))
 			K_MOUNT:
-				return _make_shape(func(c: CanvasItem) -> void: Art.mount_item(c))
+				return _bubble("orion", Color(1.0, 0.9, 0.4))
 			K_BUCKET:
 				return _make_shape(func(c: CanvasItem) -> void: Art.bucket(c))
 		return _make_shape(func(c: CanvasItem) -> void: Art.star(c)))

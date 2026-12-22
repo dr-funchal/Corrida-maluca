@@ -6,6 +6,10 @@ extends Node
 const PATH := "user://save.json"
 const BACKUP := "user://save_v2.bak"
 const VERSION := 3
+## Zerada geral pedida pela familia: aumente RESET para zerar de novo recordes e macas de todos, uma vez so por
+## aparelho. Fantasias, figurinhas, estrelas e mundos abertos ficam. O save anterior vai para RESET_BACKUP.
+const RESET := 1
+const RESET_BACKUP := "user://save_antes_de_zerar_%d.json"
 const HISTORY_MAX := 300
 const Players = preload("res://data/players.gd")
 const Worlds = preload("res://data/worlds.gd")
@@ -23,7 +27,7 @@ func _defaults() -> Dictionary:
 	var ps: Array = []
 	for i in Players.count():
 		ps.append(new_player())
-	return {"v": VERSION, "settings": {"music": true}, "players": ps, "relay_best": 0}
+	return {"v": VERSION, "settings": {"music": true}, "players": ps, "relay_best": 0, "reset": RESET}
 
 
 func new_player() -> Dictionary:
@@ -40,13 +44,28 @@ func _load() -> void:
 		return
 	if int(d.get("v", 1)) >= 3:
 		_merge(d)
+		if int(data["reset"]) < RESET:
+			_reset_scores()
 	else:
 		DirAccess.copy_absolute(PATH, BACKUP)
 		_migrate_v2(d)
-		save()
+		_reset_scores()
+
+
+## So zera se a copia do save anterior foi mesmo gravada.
+func _reset_scores() -> void:
+	if DirAccess.copy_absolute(PATH, RESET_BACKUP % RESET) != OK:
+		return
+	for p in data["players"]:
+		p["history"] = []
+		p["apples"] = 0
+	data["relay_best"] = 0
+	data["reset"] = RESET
+	save()
 
 
 func _merge(d: Dictionary) -> void:
+	data["reset"] = int(d.get("reset", 0))
 	data["relay_best"] = int(d.get("relay_best", 0))
 	var st: Variant = d.get("settings", {})
 	if st is Dictionary:

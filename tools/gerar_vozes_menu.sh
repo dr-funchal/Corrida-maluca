@@ -1,5 +1,6 @@
 #!/bin/bash
 # Falas dos menus (para quem ainda nao le), com a voz "Luciana" do macOS: offline e gratuita.
+# Grava so as falas que faltam; para refazer uma, apague o arquivo dela.
 # Uso: tools/gerar_vozes_menu.sh   (depois rode o Godot com --import)
 # As falas com nomes (voz/nome_*) saem de data/players.gd e nao vao para o repositorio.
 set -e
@@ -7,6 +8,7 @@ cd "$(dirname "$0")/.."
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 fala() {
+  [ -f "voz/$1.wav" ] && return 0
   say -v Luciana -r 185 -o "$TMP/$1.aiff" "$2"
   afconvert -f WAVE -d LEI16@22050 -c 1 "$TMP/$1.aiff" "voz/$1.wav"
 }
@@ -44,6 +46,26 @@ loja_glasses|Óculos escuros!
 loja_cape|Capa de super-herói!
 loja_toto|Totó, o cachorrinho!
 loja_orion|Órion, o leopardo!
+loja_cap|Boné!
+loja_bow|Laço!
+loja_chef|Chapéu de cozinheiro!
+loja_catears|Orelhas de gato!
+loja_cowboy|Chapéu de vaqueiro!
+loja_pirate|Chapéu de pirata!
+loja_unicorn|Chifre de unicórnio!
+loja_viking|Capacete viking!
+loja_clownnose|Nariz de palhaço!
+loja_mustache|Bigode!
+loja_heartglasses|Óculos de coração!
+loja_starglasses|Óculos de estrela!
+loja_backpack|Mochila sapinho!
+loja_shell|Casco de tartaruga!
+loja_butterfly|Asas de borboleta!
+loja_angel|Asas de anjo!
+loja_jetpack|Mochila foguete!
+loja_kitten|Gatinho!
+loja_bunny|Coelhinho!
+loja_dino|Dinossauro!
 loja_comprou|Oba! Agora é seu!
 loja_faltam|Ainda faltam maçãs! Corra para juntar mais!
 fig_first_star|Pegue uma estrela!

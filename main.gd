@@ -518,7 +518,9 @@ func _start_game(mode: String = "normal", first_phase: int = 0) -> void:
 	Progress.mode = mode
 	# companheiro e montaria nao comecam com a crianca: aparecem como itens no meio da corrida
 	mount_avail = Save.equipped(sel, "mount") == "orion" and Save.owns(sel, "orion") and Avatars.has_mount(sel)
-	pet_avail = Save.equipped(sel, "pet") == "toto" and Save.owns(sel, "toto")
+	pet_avail = Costumes.pet_of(sel) != ""
+	if pet_avail:
+		director.pet_id = Costumes.pet_of(sel)
 	mounted = false
 	pet_on = false
 	Progress.set_mounted(false)
@@ -1457,7 +1459,7 @@ func _collect(it) -> void:
 		_banner("Escudo!")
 	elif it.kind == 4:
 		pet_on = true
-		pet.start()
+		pet.start(Costumes.pet_of(sel))
 		score += 15.0
 		Events.helper_gained.emit("pet")
 		_burst(pos, Color(1.0, 0.8, 0.5), 14, 280.0)

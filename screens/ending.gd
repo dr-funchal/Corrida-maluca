@@ -12,6 +12,7 @@ const Avatars = preload("res://game/avatars.gd")
 const Players = preload("res://data/players.gd")
 const Bosses = preload("res://data/bosses.gd")
 const Worlds = preload("res://data/worlds.gd")
+const Costumes = preload("res://data/costumes.gd")
 
 enum Scene { PARTY, CREDITS, THE_END }
 
@@ -198,8 +199,8 @@ func _build_party() -> void:
 		h["goal"] = TOP if k == 0 else STEPS[k - 1]
 		h["at"] = 1.0 + float(k) * 0.5 if k > 0 else 3.2
 	if o.size() <= STEPS.size():
-		var dog := _shape(func(c: CanvasItem) -> void: Art.pet_dog(c), STEPS[STEPS.size() - 1] + Vector2(0, -8))
-		dog.scale = Vector2(1.15, 1.15)
+		var pet := Costumes.pet_of(_player)
+		_dyn.add_child(UiKit.icon(Costumes.PETS.get(pet, "pet_toto"), STEPS[STEPS.size() - 1] + Vector2(0, -54), 140))
 	_trophy = _pic("res://mapa/final_trofeu.png", Vector2(640, -200))
 	_title = _pic("res://mapa/final_venceu.png", Vector2(640, 88))
 	_title.scale = Vector2.ZERO
@@ -253,14 +254,10 @@ func _build_credits() -> void:
 		_line(Bosses.NAMES[i], 36, Color.WHITE, 80)
 	_roll_h += 40.0
 	_line("Os amigos", 34, Color(0.75, 0.88, 1), 95)
-	var dog := _shape(func(c: CanvasItem) -> void: Art.pet_dog(c), Vector2(1000, _roll_h + 60.0), _roll)
-	dog.scale = Vector2(1.4, 1.4)
-	_roll_h += 125.0
-	_line("Totó", 40, Color.WHITE, 80)
-	var cat := _shape(func(c: CanvasItem) -> void: Art.mount_item(c), Vector2(1000, _roll_h + 60.0), _roll)
-	cat.scale = Vector2(1.8, 1.8)
-	_roll_h += 125.0
-	_line("Orion", 40, Color.WHITE, 100)
+	for f in [["toto", "Totó"], ["kitten", "Gatinho"], ["bunny", "Coelhinho"], ["dino", "Dinossauro"], ["orion", "Orion"]]:
+		_roll.add_child(UiKit.icon(f[0], Vector2(1000, _roll_h + 60.0), 140))
+		_roll_h += 135.0
+		_line(f[1], 36, Color.WHITE, 80)
 	_line("Os mundos", 34, Color(0.75, 0.88, 1), 56)
 	for n in Worlds.NAMES:
 		_line(n, 36, Color.WHITE, 52)

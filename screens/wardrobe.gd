@@ -10,7 +10,7 @@ const COLORS := {"head": Color(0.93, 0.42, 0.66), "face": Color(0.30, 0.62, 0.95
 
 var player := 0
 var _hero: Dictionary = {}
-var _pet: Node2D
+var _pet: Sprite2D
 var _bag: Label
 
 
@@ -19,6 +19,7 @@ func setup() -> void:
 	card = Vector2(176, 232)
 	origin = Vector2(48, 122)
 	gap = 14.0
+	rows_shown = 2
 	super.setup()
 	add_child(UiKit.panel(Vector2(822, 122), Vector2(416, 478), Color(0.55, 0.78, 1.0, 0.35), Color(1, 1, 1, 0.8), 6, 60))
 	var floor_ := ShapeW.new()
@@ -39,10 +40,7 @@ func open_for(p: int) -> void:
 	_hero["root"].scale = Vector2.ONE * Players.hero_scale(p) * 1.75
 	_hero["root"].position = MIRROR
 	if _pet == null:
-		_pet = ShapeW.new()
-		_pet.painter = func(c: CanvasItem) -> void: ArtW.pet_dog(c)
-		_pet.scale = Vector2(1.3, 1.3)
-		_pet.position = MIRROR + Vector2(120, 30)
+		_pet = UiKit.icon("pet_toto", MIRROR + Vector2(118, -28), 170)
 		add_child(_pet)
 	super.open("Guarda-roupa", _items(), 0, p)
 
@@ -110,4 +108,7 @@ func _wear(try_on: String) -> void:
 	Avatars.apply_costumes(_hero, player, try_on)
 	var mounted: bool = (try_on == "orion" or Save.equipped(player, "mount") == "orion" and Save.owns(player, "orion")) and Avatars.has_mount(player)
 	Avatars.set_pose(_hero, "mstand" if mounted else "stand", player)
-	_pet.visible = try_on == "toto" or Save.equipped(player, "pet") == "toto" and Save.owns(player, "toto")
+	var pet: String = try_on if Costumes.PETS.has(try_on) else Costumes.pet_of(player)
+	_pet.visible = pet != ""
+	if pet != "":
+		_pet.texture = load("res://icones/%s.png" % Costumes.PETS[pet])

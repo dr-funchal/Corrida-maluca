@@ -23,9 +23,6 @@ void fragment() {
 }
 """
 
-## chapeu -> [tamanho, altura do centro] em relacao ao topo da cabeca
-const HATS := {"party": [84.0, -25.0], "crown": [78.0, -18.0], "wizard": [104.0, -31.0]}
-
 static var _photos: Array = []
 static var _poses: Array = []
 static var _shader: Shader
@@ -128,13 +125,16 @@ static func head_anchor(i: int, key: String) -> Vector2:
 	var img := tex.get_image()
 	img.convert(Image.FORMAT_RGBA8)
 	var w := img.get_width()
+	var row := w
 	var hh := img.get_height()
 	var d := img.get_data()
+	if key == "jump":
+		w = int(float(w) * 0.66)   # no pulo o ponto mais alto e o punho (a direita): procura so a cabeca
 	var top := 0
 	for y in hh:
 		var found := false
 		for x in w:
-			if d[(y * w + x) * 4 + 3] > 128:
+			if d[(y * row + x) * 4 + 3] > 128:
 				found = true
 				break
 		if found:
@@ -144,11 +144,11 @@ static func head_anchor(i: int, key: String) -> Vector2:
 	var cnt := 0
 	for y in range(top, mini(top + 10, hh)):
 		for x in w:
-			if d[(y * w + x) * 4 + 3] > 128:
+			if d[(y * row + x) * 4 + 3] > 128:
 				sx += float(x)
 				cnt += 1
 	var hx := sx / float(maxi(cnt, 1))
-	var a := Vector2(hx - float(w) / 2.0, float(top) - float(hh) + 4.0)
+	var a := Vector2(hx - float(row) / 2.0, float(top) - float(hh) + 4.0)
 	_anchors[ck] = a
 	return a
 
@@ -167,15 +167,10 @@ static func apply_costumes(h: Dictionary, i: int, try_on: String = "") -> void:
 			id = try_on
 		elif id == "" or not Save.owns(i, id):
 			continue
-		var n: Node2D
-		if HATS.has(id):
-			n = Node2D.new()   # chapeus: a mesma figura 3D da loja
-			var hat := UiKit.icon(id, Vector2(0, HATS[id][1]), HATS[id][0])
-			hat.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-			n.add_child(hat)
-		else:
-			n = ShapeS.new()
-			n.painter = func(c: CanvasItem) -> void: Art.costume(c, id)
+		var n := Node2D.new()   # a mesma figura 3D da loja
+		var w: Array = Costumes.WEAR[id]
+		n.add_child(UiKit.icon(id, Vector2(w[1], w[2]), w[0]))
+		n.set_meta("side", w[3] if w.size() > 3 else 0.0)
 		root.add_child(n)
 		if slot == "back":
 			root.move_child(n, 0)
@@ -196,10 +191,12 @@ static func _place_costumes(h: Dictionary, key: String, i: int, m: float) -> voi
 		cs[slot].scale = Vector2(k, k)
 	if cs.has("head"):
 		cs["head"].position = a + Vector2(2, 2) * k
+	# quem posa de frente para a camera ("front" em data/players.gd) tem o rosto no meio
+	var front: bool = key == "stand" and Players.LIST[i].get("front", false)
 	if cs.has("face"):
-		cs["face"].position = a + Vector2(16, 30) * k
+		cs["face"].position = a + Vector2(0.0 if front else 16.0 + float(cs["face"].get_meta("side", 0.0)), 36.0 if front else 30.0) * k
 	if cs.has("back"):
-		cs["back"].position = a + Vector2(-18, 56) * k
+		cs["back"].position = a + Vector2(0 if front else -18, 72 if front else 56) * k
 
 
 static func tick_costumes(h: Dictionary, t: float) -> void:

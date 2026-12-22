@@ -2,6 +2,7 @@ extends RefCounted
 ## Criancas que jogam. A dificuldade de cada uma fica aqui (valores usados por RunConfig).
 ## speed: velocidade da corrida | lives: vidas iniciais | ease: ritmo dos desafios novos (menor = mais devagar)
 ## hit: tamanho da colisao do heroi (menor = mais perdoador) | invul: protecao depois de bater (s)
+## front: true se a imagem parada olha de frente para a camera (para encaixar oculos e asas)
 ## prefix: prefixo dos arquivos em personagens/
 
 const LIST := [

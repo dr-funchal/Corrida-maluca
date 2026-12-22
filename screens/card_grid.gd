@@ -20,13 +20,16 @@ var card := Vector2(222, 236)
 var origin := Vector2(51, 118)
 var gap := 17.0
 var back_text := "Voltar"
+var rows_shown := 0          # 0 = todas; senao a grade rola e mostra setas de "tem mais"
 var items: Array = []
 var _dyn: Node2D
 var _title: Label
 var _desc: Label
 var _face: Control
+var _more: Array = []        # setas [para cima, para baixo]
 var _cards: Array = []       # [{root, box, pic}]
 var _t := 0.0
+var _top := 0
 var _say_t := -1.0
 var _msg_t := 0.0
 var _shake := 0.0
@@ -37,7 +40,24 @@ func setup() -> void:
 	_title = UiKit.label("", 50, GOLD, Vector2(150, 26), Vector2(980, 70))
 	add_child(_title)
 	_dyn = Node2D.new()
-	add_child(_dyn)
+	if rows_shown > 0:
+		var view := Control.new()
+		view.clip_contents = true
+		view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		view.position = Vector2(28, origin.y - 14.0)
+		view.size = Vector2(origin.x - 28.0 + float(cols) * (card.x + gap) + 6.0, float(rows_shown) * (card.y + gap) + 14.0)
+		add_child(view)
+		var inner := Node2D.new()
+		inner.position = -view.position
+		view.add_child(inner)
+		inner.add_child(_dyn)
+		for k in 2:
+			var ar := UiKit.icon("seta", Vector2(view.position.x + view.size.x / 2.0, view.position.y + (16.0 if k == 0 else view.size.y - 16.0)), 74)
+			ar.flip_v = k == 0
+			add_child(ar)
+			_more.append([ar, ar.position.y])
+	else:
+		add_child(_dyn)
 	_desc = UiKit.label("", 30, Color.WHITE, Vector2(40, 612), Vector2(1200, 42))
 	add_child(_desc)
 	add_child(UiKit.hints([["dpad", "Escolher"], ["ok", "Confirmar"], ["back", back_text]], 656))
@@ -58,6 +78,8 @@ func open(title: String, new_items: Array, start_sel: int = 0, who: int = -1) ->
 	items = new_items
 	sel = clampi(start_sel, 0, maxi(items.size() - 1, 0))
 	_msg_t = 0.0
+	_top = 0
+	_dyn.position.y = 0.0
 	refresh()
 	_select()
 
@@ -171,6 +193,17 @@ func _move(to: int) -> void:
 	_select()
 
 
+## Rola para o cartao escolhido ficar a vista; as setas dizem se ha mais em cima ou embaixo.
+func _scroll(delta: float) -> void:
+	var rows := (items.size() + cols - 1) / cols
+	var row := sel / cols
+	_top = clampi(_top, maxi(0, row - rows_shown + 1), mini(row, maxi(0, rows - rows_shown)))
+	_dyn.position.y = lerpf(_dyn.position.y, -float(_top) * (card.y + gap), minf(1.0, 12.0 * delta))
+	for k in 2:
+		_more[k][0].visible = _top > 0 if k == 0 else _top < rows - rows_shown
+		_more[k][0].position.y = _more[k][1] + sin(_t * 6.0) * 5.0
+
+
 ## Devolve true quando a tela deve fechar.
 func update(delta: float) -> bool:
 	_t += delta
@@ -191,6 +224,8 @@ func update(delta: float) -> bool:
 		r.rotation = sin(_t * 60.0) * 0.05 if on and _shake > 0.0 else 0.0
 		var p: Node2D = _cards[k]["pic"]
 		p.rotation = sin(_t * 5.0) * 0.07 if on else 0.0
+	if rows_shown > 0:
+		_scroll(delta)
 	if Input.is_action_just_pressed("cancel"):
 		Sound.play("blip")
 		closed.emit()
