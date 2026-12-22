@@ -23,6 +23,7 @@ const EXCLUDE := ["single", "gauntlet", "marathon", "jumpduck", "meteor", "meteo
 var active := false
 var hp := 3
 var max_hp := 3
+var hard := false              # quem esta indo bem enfrenta um golpe a mais por rodada
 var challenge                  # game/challenge.gd, ligado pelo main
 
 var _cycle := 0
@@ -124,7 +125,7 @@ func reset() -> void:
 
 ## Golpes de uma rodada: padroes intercalados com os ataques proprios do chefao.
 func _begin_round() -> void:
-	var n := clampi(2 + _cycle + _round / 2, 2, 4) if not _easy else 2
+	var n := clampi(2 + _cycle + _round / 2, 2, 4) + (1 if hard else 0) if not _easy else 2
 	_steps.clear()
 	for i in n:
 		_steps.append("pattern" if i % 2 == 0 else _special())

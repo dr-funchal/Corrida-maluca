@@ -32,9 +32,10 @@ const K_PET := 4
 const K_MOUNT := 5
 const K_BUCKET := 6
 ## a novidade de cada cenario aparece sempre: um a cada SIGN_EVERY desafios
-const SIGNATURE := ["hole", "hopper", "ice", "jelly", "meteor", "jelly", "hole", "meteor", "hopper", "ice", "hopper"]
+const SIGNATURE := ["hole", "hopper", "ice", "jelly", "meteor", "jelly", "hole", "meteor", "hopper", "ice", "hopper", "ice"]
 ## desenho proprio de cada novidade no 4o mundo: [padrao de sempre] -> obstaculo do cenario
-const SKIN := {5: {"jelly": "pudding"}, 6: {"hole": "river"}, 7: {"meteor": "firework"}, 9: {"ice": "wax"}}
+const SKIN := {5: {"jelly": "pudding"}, 6: {"hole": "river"}, 7: {"meteor": "firework"}, 9: {"ice": "wax"}, 11: {"ice": "lago"}}
+const MONSTERS := ["bau", "mao", "caixa"]   # Mansao do Susto
 const SIGN_EVERY := 4
 const HERO_X := 270.0
 
@@ -107,6 +108,7 @@ var air_k := 1.0           # tempo de pulo relativo (maior no Espaco): afasta os
 var practice := false      # modo treino: nada de itens especiais (escudo, coracao, ajudantes, estrela)
 
 var _rng := RandomNumberGenerator.new()
+var rush := false          # onda: desafios mais juntos e sem os faceis
 var hold := false          # true = nao cria padroes sozinho (chefao)
 var spawn_x := SPAWN_X     # de onde os padroes saem (o chefao muda isso)
 var _rain_t := 0.0
@@ -136,6 +138,7 @@ func reset(new_ease: float, seed: int = 0) -> void:
 	else:
 		_rng.randomize()
 	hold = false
+	rush = false
 	spawn_x = SPAWN_X
 	_rain_t = 0.0
 	ease = new_ease
@@ -247,7 +250,14 @@ func _add_bird(kind: String, x: float, cy: float) -> Obs:
 	o.high = d.get("high", false)
 	o.vx_extra = d.get("vx_extra", 0.0)
 	o.key = kind
-	if d.get("bee", false):
+	if kind == "bee" and biome == 11:   # no Reino do Inverno a abelha e uma coruja de cachecol
+		o.key = "coruja"
+		o.node = _pool.acquire("coruja", _obs_root, func() -> Node2D:
+			var owl := Node2D.new()
+			owl.add_child(Node2D.new())   # no lugar da asa que bate rapido
+			owl.add_child(_make_shape(func(c: CanvasItem) -> void: Art.obstacle(c, "coruja")))
+			return owl)
+	elif d.get("bee", false):
 		o.node = _pool.acquire(kind, _obs_root, func() -> Node2D:
 			var bee := _make_shape(func(c: CanvasItem) -> void: Art.bee(c))
 			bee.add_child(_make_shape(func(c: CanvasItem) -> void: Art.bee_wing(c)))
@@ -410,7 +420,7 @@ func pick_pattern(exclude: Array = []) -> String:
 	for p in Patterns.LIST:
 		if p["id"] in exclude:
 			continue
-		if dphase < int(p["min_phase"]) or dtime < float(p["min_time"]):
+		if dphase + int(maxf(adapt - 1.0, 0.0) * 10.0) < int(p["min_phase"]) or dtime < float(p["min_time"]):
 			continue
 		if wld < int(p.get("min_world", 0)):
 			continue
@@ -418,7 +428,7 @@ func pick_pattern(exclude: Array = []) -> String:
 			continue
 		var w := float(p["weight"])
 		if p["id"] == "single":
-			w *= maxf(0.3, 1.0 - 0.2 * float(dphase))
+			w *= maxf(0.3, 1.0 - 0.2 * float(dphase)) * (0.0 if rush else 1.0) / (adapt * adapt)
 		opts.append(p)
 		weights.append(w)
 		total += w
@@ -640,7 +650,9 @@ func _spawn_logic(delta: float, sp: float) -> void:
 	var extent := _spawn_pattern(pat, sp)
 	var gap := _rng.randf_range(780.0, 1150.0) - minf(float(dphase) * 45.0, 260.0) - minf(dtime, 100.0) * 1.2 - float(cyc) * 40.0
 	# o espaco minimo acompanha a velocidade: sempre da tempo de cair e pular de novo
-	gap = maxf(gap, sp * _rng.randf_range(1.12, 1.35) * air_k + 60.0) / adapt
+	# mais desafio aproxima, mas nunca abaixo do tempo de um pulo inteiro (0,88 s) com folga
+	gap = maxf(gap, sp * _rng.randf_range(1.12, 1.35) * air_k + 60.0) / (adapt * (1.25 if rush else 1.0))
+	gap = maxf(gap, sp * air_k * (1.0 if ease >= 0.8 else 1.2) + 60.0)
 	_spawn_cd = (gap + extent) / maxf(sp, 200.0)
 	var rare_star := minf(1.0 + 0.5 * float(cyc), 2.5)
 	var rare_shield := minf(1.0 + 0.6 * float(cyc), 3.0)
@@ -731,6 +743,11 @@ func _update_obstacles(delta: float, sp: float, hero: Dictionary) -> void:
 				o.x -= (sp + o.vx_extra) * delta
 				o.lift = absf(sin(time * 3.4 + o.phase)) * o.hop if o.hop > 0.0 else 0.0
 				o.node.position = Vector2(o.x, GROUND_Y - o.lift)
+				if o.kind in MONSTERS:   # respira de longe e da o bote quando o heroi chega perto
+					var near := clampf((620.0 - o.x) / 200.0, 0.0, 1.0)
+					var puff := sin(time * lerpf(4.0, 15.0, near) + o.phase) * lerpf(0.03, 0.09, near) + 0.07 * near
+					o.node.scale = Vector2(1.0 - puff * 0.5, 1.0 + puff)
+					o.node.rotation = -0.08 * near
 			if o.x < -maxf(260.0, o.hw + 20.0):
 				_pool.release(o.key, o.node)
 				obstacles.remove_at(i)

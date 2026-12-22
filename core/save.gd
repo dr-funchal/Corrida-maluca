@@ -258,10 +258,10 @@ func wins(i: int) -> int:
 	return int(data["players"][i].get("wins", 0))
 
 
-## Ajuste automatico de dificuldade (0.8 mais facil .. 1.2 mais dificil).
+## Ajuste automatico de dificuldade (0.8 mais facil .. 1.45 mais dificil).
 func skill(i: int) -> float:
-	return clampf(float(data["players"][i].get("skill", 1.0)), 0.8, 1.2)
+	return clampf(float(data["players"][i].get("skill", 1.0)), 0.8, 1.45)
 
 
 func add_skill(i: int, d: float) -> void:
-	data["players"][i]["skill"] = clampf(skill(i) + d, 0.8, 1.2)
+	data["players"][i]["skill"] = clampf(skill(i) + d, 0.8, 1.45)

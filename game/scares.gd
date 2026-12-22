@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## Sustos da Mansao do Susto. Pequenos: porta rangendo e trovao que acende a casa.
-## Grandes (dois por fase, em hora sorteada): a musica some, a lanterna falha e a criatura pula na tela.
+## Grandes (tres por fase, em hora sorteada): a musica some, a lanterna falha e a criatura pula na tela.
 ## Durante o pulo o jogo fica parado, para ninguem perder vida por nao enxergar.
 ## Os clarões sao poucos e espacados (nunca mais de 3 por segundo).
 
@@ -40,7 +40,7 @@ func setup() -> void:
 	_root.visible = false
 
 
-func start() -> void:
+func start(length: float) -> void:
 	running = true
 	_t = 0.0
 	_n = 0
@@ -48,7 +48,7 @@ func start() -> void:
 	_bolt = -1.0
 	_next_bolt = randf_range(2.0, 4.0)
 	_next_creak = randf_range(1.5, 4.0)
-	_times = auto_times.duplicate() if not auto_times.is_empty() else [randf_range(7.0, 12.0), randf_range(17.0, 24.0)]
+	_times = auto_times.duplicate() if not auto_times.is_empty() else [randf_range(0.18, 0.32) * length, randf_range(0.45, 0.60) * length, randf_range(0.74, 0.88) * length]
 	_root.visible = false
 
 
@@ -123,6 +123,10 @@ func _update_scare(delta: float, dark: Node2D) -> bool:
 	node.scale = Vector2.ONE * grow * unit
 	node.position = Vector2(640, 370) + Vector2(sin(_scare * 71.0), cos(_scare * 83.0)) * 14.0 * (1.0 - k)
 	node.rotation = sin(_scare * 47.0) * 0.05
+	if has and _n % 2 == 1:   # a segunda despenca do teto, de cabeca para baixo
+		var fall := minf(1.0, k / 0.14)
+		node.scale = Vector2.ONE * unit * (1.3 + 0.12 * k)
+		node.position.y = lerpf(-520.0, 395.0, fall * fall) + cos(_scare * 83.0) * 12.0 * (1.0 - k)
 	_root.modulate.a = clampf((1.0 - k) / 0.15, 0.0, 1.0)
 	if not _screamed:
 		_screamed = true

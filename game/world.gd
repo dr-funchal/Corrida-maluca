@@ -6,6 +6,7 @@ extends Node2D
 const ShapeS = preload("res://shape.gd")
 const Art = preload("res://art.gd")
 const Biomes = preload("res://data/biomes.gd")
+const Snow = preload("res://game/snow.gd")
 const Dark = preload("res://game/dark.gd")
 
 const W := 1280.0
@@ -15,7 +16,7 @@ const DAY_LEN := 120.0
 
 ## cenarios com imagens 3D em cenarios/<nome>_{longe,meio,chao}.png (feitas por tools/cenarios3d);
 ## os outros usam o desenho de art.gd
-const SCENES := {5: "restaurante", 6: "amazonia", 7: "china", 8: "reino", 9: "franca", 10: "mansao"}
+const SCENES := {5: "restaurante", 6: "amazonia", 7: "china", 8: "reino", 9: "franca", 10: "mansao", 11: "inverno"}
 const LAYER_BOTTOM := [580.0, 660.0, 724.0]   # borda de baixo de cada faixa na tela
 
 var biome := 0
@@ -27,6 +28,7 @@ var obs_root: Node2D
 var item_root: Node2D
 var hero_root: Node2D
 var fx_root: Node2D
+var snow: Snow           # neve caindo e nevasca (Reino do Inverno)
 var dark: Dark           # escuridao com lanterna (Mansao do Susto)
 var shadow: Node2D
 
@@ -42,6 +44,7 @@ var _ground: Array = []
 var _clouds: Array = []
 var _layers: Array = []      # faixas 3D: longe, meio, chao
 var _cloud_pics: Array = []
+var _ghost: Sprite2D
 var storm := 0.0         # tempestade de areia: 0 nada .. 1 forte (vai ate o alvo aos poucos)
 var storm_on := false
 var _storm: Node2D
@@ -79,6 +82,12 @@ func setup() -> void:
 	for i in 2:
 		_mid.append(_shape(_bg, func(c: CanvasItem) -> void: Art.mid_hills(c), Vector2(i * W, 0)))
 	_layers.append(_strip(1))
+	_ghost = Sprite2D.new()      # so aparece no clarao do trovao, pendurada no teto
+	_ghost.position = Vector2(900, 150)
+	_ghost.scale = Vector2(0.62, 0.62)
+	_ghost.modulate = Color(0.34, 0.30, 0.46)
+	_ghost.visible = false
+	_bg.add_child(_ghost)
 	_layers.append(_strip(2))
 	for i in 2:
 		_ground.append(_shape(_bg, func(c: CanvasItem) -> void: Art.ground(c), Vector2(i * W, GROUND_Y)))
@@ -95,6 +104,9 @@ func setup() -> void:
 	for i in 2:
 		_wind.append(_shape(_storm, func(c: CanvasItem) -> void: Art.sand_wind(c), Vector2(i * W, 0)))
 	_storm.visible = false
+	snow = Snow.new()
+	add_child(snow)
+	snow.setup()
 	dark = Dark.new()
 	add_child(dark)
 	dark.setup()
@@ -143,12 +155,15 @@ func set_biome(i: int) -> void:
 	_set_pictures()
 	Events.biome_changed.emit(biome)
 	dark.set_on(biome == Biomes.MANSION)
-	_sun.visible = biome != 4 and biome != Biomes.MANSION
-	_moon.visible = biome != Biomes.MANSION
-	_stars.visible = biome != Biomes.MANSION
+	_ghost.texture = load("res://cenarios/susto_2.png") if biome == Biomes.MANSION and ResourceLoader.exists("res://cenarios/susto_2.png") else null
+	var own := biome in Biomes.OWN_LIGHT
+	_sun.visible = biome != 4 and not own
+	_moon.visible = not own
+	_stars.visible = not own
+	snow.set_on(biome == Biomes.WINTER)
 	var cc: Color = Art.pal["cloud"]
 	for cl in _clouds:
-		cl.visible = biome != 4 and biome != Biomes.MANSION
+		cl.visible = biome != 4 and not own
 		cl.modulate = cc
 
 
@@ -170,6 +185,15 @@ func update(delta: float, speed: float) -> void:
 		if cl.position.x < -160.0:
 			cl.position.x = W + 160.0
 			cl.position.y = randf_range(50.0, 250.0)
+	if biome == Biomes.MANSION:
+		if dark.level >= 0.75:
+			_ghost.visible = false
+			_ghost.position.x = 640.0 + fmod(scroll, 420.0)
+		elif dark.level < 0.7:
+			_ghost.visible = true
+	else:
+		_ghost.visible = false
+	snow.tick(delta, speed)
 	storm = move_toward(storm, 1.0 if storm_on else 0.0, delta * 0.8)
 	_storm.visible = storm > 0.0
 	if storm > 0.0:
@@ -191,8 +215,8 @@ func update(delta: float, speed: float) -> void:
 	var dusk := clampf(1.0 - absf(day) / 0.3, 0.0, 1.0)
 	var tint := Color.WHITE.lerp(Color(1.0, 0.78, 0.62), dusk * 0.55)
 	var nm := night * (0.5 if biome == 4 else 0.85)
-	if biome == Biomes.MANSION:   # dentro de casa: a luz nao muda com a hora
-		tint = Color.WHITE
+	if biome in Biomes.OWN_LIGHT:   # a luz nao muda com a hora; o fundo mais escuro destaca os obstaculos
+		tint = Color(0.62, 0.60, 0.78) if biome == Biomes.MANSION else Color(0.80, 0.82, 0.94)
 		nm = 0.0
 		night = 0.0
 	_bg.modulate = tint.lerp(Color(0.50, 0.55, 0.88), nm)

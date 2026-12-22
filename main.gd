@@ -47,9 +47,10 @@ const JUMP_V := -1050.0
 const MAX_LIVES := 5
 const START_LIVES := 3
 const SUPER_TIME := 7.0
-const PHASE_TIME := 28.0
+const PHASE_TIME := 28.0       # relogio da dificuldade; a duracao real das fases esta em Worlds.length
 const SPRINT_TIME := 8.0       # reta final: os ultimos segundos de cada fase
-const BOSS_AT := 14.0          # quando o chefao aparece na fase dele
+const BOSS_AT := 14.0          # corrida infinita: quando o chefao aparece
+const MAX_ADAPT := 1.6         # desafio maximo (nivel da pessoa x ajuste automatico)
 
 enum State { MENU, PLAY, OVER, BOARD, SCREEN, CLEAR }
 
@@ -153,6 +154,7 @@ var boss_done := false
 var sprinting := false
 var finish_node: Node2D
 var clear_t := 0.0
+var phase_len := 45.0         # duracao da fase atual (s)
 var adapt := 1.0              # ajuste automatico (Save.skill), so na aventura
 var ice_t := 0.0              # > 0: escorregando no gelo
 var relay: Array = []
@@ -514,10 +516,10 @@ func _show_menu() -> void:
 func _start_game(mode: String = "normal", first_phase: int = 0) -> void:
 	run_mode = mode
 	adventure = mode == "normal"
-	adapt = Save.skill(sel) if adventure else 1.0
 	if mode != "relay":
 		last_mode = mode
 	cfg = RunConfig.for_player(sel)
+	adapt = _challenge()
 	if mode == "practice":
 		cfg.collisions = false
 	if mode == "daily":
@@ -882,6 +884,7 @@ func _relay_finish() -> void:
 
 func _start_boss() -> void:
 	boss_cycle = phase / 5
+	boss.hard = adapt >= 1.15
 	boss.start(boss_cycle, director, cfg.ease < 0.8 or adapt < 0.88)
 	challenge.auto = (autotest and not fuzz) or demo
 	if autotest and "--boss1" in OS.get_cmdline_user_args():
@@ -953,6 +956,8 @@ func _begin_phase(p: int) -> void:
 	boss_done = false
 	boss_cycle = -1
 	play_time = float(p) * PHASE_TIME
+	phase_len = Worlds.length(p, cfg.ease)
+	director.rush = false
 	ice_t = 0.0
 	hero_y = 0.0
 	hero_vy = 0.0
@@ -984,15 +989,35 @@ func _set_sprint(on: bool) -> void:
 	Events.final_stretch.emit(on)
 
 
+## Desafio atual: nivel da pessoa vezes o ajuste automatico (que so vale na aventura).
+func _challenge() -> float:
+	return clampf(cfg.level * (Save.skill(sel) if adventure else 1.0), 0.8, MAX_ADAPT)
+
+
+## Ondas: trechos no meio da fase com os desafios bem mais juntos (uma no 1o mundo, duas nos outros).
+func _update_rush(p: float, bossy: bool) -> void:
+	var on := not bossy and ((p > 0.32 and p < 0.48) or (Worlds.world_of(phase) > 0 and p > 0.62 and p < 0.76))
+	if on and not director.rush:
+		_banner("Onda de desafios!", 1.4)
+		Sound.play("whistle")
+	director.rush = on
+
+
 ## Relogio da fase: tempestade, reta final, chefao e linha de chegada.
 func _update_phase(delta: float, sp: float) -> void:
 	var bossy := Worlds.is_boss(phase)
-	var length := BOSS_AT if bossy else PHASE_TIME
+	var length := phase_len
 	phase_t = minf(phase_t + delta, length)
-	world.storm_on = world.biome == 1 and ((phase_t > 7.0 and phase_t < 13.0) or (Worlds.world_of(phase) > 0 and phase_t > 18.0 and phase_t < 25.0))
-	if not bossy and phase_t >= PHASE_TIME - SPRINT_TIME and not sprinting and not finish_node.visible:
+	world.storm_on = world.biome == 1 and fmod(phase_t, 18.0) > 7.0 and fmod(phase_t, 18.0) < 14.0
+	if world.biome == Biomes.WINTER:
+		var gust := fmod(phase_t, 15.0) > 7.0 and fmod(phase_t, 15.0) < 12.0 and phase_t < length - 3.0
+		if gust and not world.snow.gust_on:
+			Sound.play("vento")
+		world.snow.gust_on = gust
+	if not bossy and phase_t >= length - SPRINT_TIME and not sprinting and not finish_node.visible:
 		_set_sprint(true)
 		_banner("Reta final!", 1.4)
+	_update_rush(phase_t / length, bossy)
 	hud.update_track(phase_t / length, phase_apples, Worlds.apple_goal(phase, cfg.ease), phase_hits == 0)
 	if phase_hits >= 2 and lives <= 1:
 		director.help_heart()
@@ -1030,10 +1055,12 @@ func _phase_clear() -> void:
 		Save.open_world(sel, phase / Worlds.PER_WORLD + 1)
 	# ajuste automatico: sem bater fica um pouco mais dificil; batendo muito, mais facil
 	if phase_hits == 0:
-		Save.add_skill(sel, 0.04)
+		Save.add_skill(sel, 0.08)
+	elif phase_hits == 1:
+		Save.add_skill(sel, 0.03)
 	elif phase_hits >= 3:
 		Save.add_skill(sel, -0.06)
-	adapt = Save.skill(sel)
+	adapt = _challenge()
 	if lives < MAX_LIVES:
 		lives += 1
 	Save.save()
@@ -1167,7 +1194,7 @@ func _update_over(delta: float) -> void:
 				_show_menu()
 		elif Input.is_action_just_pressed("jump"):
 			# aventura: volta ao comeco do mundo, ou direto a fase do chefao
-			var again := phase if Worlds.is_boss(phase) else phase - phase % Worlds.PER_WORLD
+			var again := Worlds.checkpoint(phase)
 			_start_game(last_mode, again if adventure else 0)
 		elif Input.is_action_just_pressed("duck"):
 			_show_menu()
@@ -1214,7 +1241,7 @@ func _autopilot() -> void:
 func _update_play(delta: float) -> void:
 	if world.biome == Biomes.MANSION:
 		if not scares.running:
-			scares.start()
+			scares.start(phase_len if adventure else PHASE_TIME)
 		world.dark.follow(Vector2(HERO_X, GROUND_Y - 80.0 + hero_y * 0.8))
 		if scares.update(delta, world.dark):
 			shake = 0.5
@@ -1225,8 +1252,10 @@ func _update_play(delta: float) -> void:
 		scares.stop()
 	if (autotest and not fuzz) or demo:
 		_autopilot()
-	if not adventure or phase_t < (BOSS_AT if Worlds.is_boss(phase) else PHASE_TIME):
+	if not adventure:
 		play_time += delta
+	elif phase_t < phase_len:
+		play_time += delta * (BOSS_AT if Worlds.is_boss(phase) else PHASE_TIME) / phase_len
 	dtime = play_time * cfg.ease
 	dphase = int(dtime / PHASE_TIME)
 	if not adventure:
@@ -1234,9 +1263,10 @@ func _update_play(delta: float) -> void:
 	if not adventure and not boss.active and boss_cycle != phase / 5 and phase % 5 == 4 and play_time - float(phase) * PHASE_TIME >= 14.0 and not director.raining():
 		_start_boss()
 	# sobe rapido ate ~150 s e depois continua subindo devagar ate o fim da aventura
-	var target: float = (380.0 + minf(dtime, 150.0) * 2.9 + clampf(dtime - 150.0, 0.0, 270.0) * 0.35) * cfg.speed_mult * lerpf(1.0, adapt, 0.5)
+	var target: float = (380.0 + minf(dtime, 150.0) * 2.9 + clampf(dtime - 150.0, 0.0, 270.0) * 0.35) * cfg.speed_mult * lerpf(1.0, minf(adapt, 1.35), 0.6)
 	if sprinting:
 		target *= 1.12
+	target *= 1.0 - 0.22 * world.snow.gust   # vento contra na nevasca
 	speed = move_toward(speed, target, 160.0 * delta)
 	ice_t -= delta
 	var sp := speed * (1.3 if super_t > 0.0 else 1.0) * (1.25 if ice_t > 0.0 else 1.0)

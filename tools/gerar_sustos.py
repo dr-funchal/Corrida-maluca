@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sons da Mansao do Susto, feitos so com contas: audio/susto_{grito,trovao,porta,vento}.wav"""
+"""Sons da Mansao do Susto e da nevasca, feitos so com contas: audio/susto_{grito,trovao,porta,vento}.wav"""
 import math, os, random, struct, wave
 R = 22050
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -38,4 +38,11 @@ def porta(d=1.3):
         v = math.exp(-p * 9) * math.sin(p * 40) + 0.5 * math.exp(-p * 5) * math.sin(p * 71)
         out.append(v * math.sin(math.pi * t / d) ** 0.6)
     return out
-grava("grito", grito()); grava("trovao", trovao(), 0.8); grava("porta", porta(), 0.6)
+def vento(d=4.5):
+    out, a, b = [], 0.0, 0.0
+    for i in range(int(d * R)):
+        t = i / R; f = 480 + 260 * math.sin(t * 1.9) + 90 * math.sin(t * 5.3); k = 2 * math.sin(math.pi * f / R)
+        a += k * (random.uniform(-1, 1) - b - 0.12 * a); b += k * a   # filtro que assobia
+        out.append(b * math.sin(math.pi * t / d))
+    return out
+grava("vento", vento(), 0.5); grava("grito", grito()); grava("trovao", trovao(), 0.8); grava("porta", porta(), 0.6)

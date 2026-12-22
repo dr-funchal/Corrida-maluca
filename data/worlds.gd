@@ -3,7 +3,8 @@ extends RefCounted
 ## Vencer o chefao do ultimo mundo termina o jogo (tela de festa) e libera a corrida infinita.
 
 const Biomes = preload("res://data/biomes.gd")
-const MANSION_PHASE := 11   # fase 12: no mundo da noite, no lugar do Deserto repetido
+## fases com cenario proprio no mundo da noite (no lugar do Deserto e da Neve repetidos)
+const SPECIAL := {11: Biomes.MANSION, 12: Biomes.WINTER}
 const COUNT := 4
 const PER_WORLD := 5
 const TOTAL := COUNT * PER_WORLD
@@ -12,7 +13,7 @@ const NAMES := ["Mundo do Robô", "Mundo do Dragão", "Mundo do Golem", "Mundo d
 const CYCLE := [0.10, 0.42, 0.56, 0.10]
 ## novidade de cada cenario (texto do aviso)
 const NEWS := ["Cuidado com os buracos!", "Lá vem a tempestade de areia!", "O gelo faz escorregar!", "Pise na gelatina para voar!", "Aqui os pulos são de astronauta!",
-	"Pule no pudim para voar!", "Cuidado com o rio e o jacaré!", "Olha os fogos caindo do céu!", "Pó de fada: pulos bem altos!", "O salão encerado escorrega!", "Ligue a lanterna... tem alguém aí?"]
+	"Pule no pudim para voar!", "Cuidado com o rio e o jacaré!", "Olha os fogos caindo do céu!", "Pó de fada: pulos bem altos!", "O salão encerado escorrega!", "Ligue a lanterna... tem alguém aí?", "Cuidado com a nevasca e o lago gelado!"]
 
 
 static func world_of(phase: int) -> int:
@@ -21,9 +22,23 @@ static func world_of(phase: int) -> int:
 
 ## Cenario da fase: os 3 primeiros mundos repetem os cenarios 0 a 4; o 4o usa 5 a 9.
 static func biome_of(phase: int) -> int:
-	if phase == MANSION_PHASE and Biomes.mansion_ready():
-		return Biomes.MANSION
+	if SPECIAL.has(phase):
+		return SPECIAL[phase]
 	return phase % PER_WORLD + (PER_WORLD if world_of(phase) == COUNT - 1 else 0)
+
+
+## Duracao da fase em segundos: cada mundo tem fases mais longas. Os menores correm um pouco menos.
+## Nas fases de chefao, e o tempo ate ele aparecer.
+static func length(phase: int, ease: float) -> float:
+	var s := 24.0 if is_boss(phase) else float([45.0, 55.0, 65.0, 70.0][world_of(phase)])
+	return s * 0.75 if ease < 0.8 else s
+
+
+## Onde a corrida recomeca depois de perder: no chefao, na 3a fase do mundo ou na 1a.
+static func checkpoint(phase: int) -> int:
+	if is_boss(phase):
+		return phase
+	return phase - phase % PER_WORLD + (2 if phase % PER_WORLD >= 2 else 0)
 
 
 static func is_boss(phase: int) -> bool:
@@ -32,5 +47,5 @@ static func is_boss(phase: int) -> bool:
 
 ## Macas para ganhar a estrela da maca. Criancas com ritmo mais lento (ease < 1) precisam de menos.
 static func apple_goal(phase: int, ease: float) -> int:
-	var g := 25 + 5 * world_of(phase)
+	var g := (25 if is_boss(phase) else 40) + 5 * world_of(phase)
 	return int(float(g) * 0.6) if ease < 0.8 else g
