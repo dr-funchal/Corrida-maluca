@@ -7,8 +7,6 @@ signal go(phase: int)
 signal closed
 
 const UiKit = preload("res://screens/ui_kit.gd")
-const ShapeS = preload("res://shape.gd")
-const Art = preload("res://art.gd")
 const Avatars = preload("res://game/avatars.gd")
 const Players = preload("res://data/players.gd")
 const Biomes = preload("res://data/biomes.gd")
@@ -17,6 +15,27 @@ const Worlds = preload("res://data/worlds.gd")
 
 const W := 1280.0
 const TRAVEL := 1.3
+const TRAVEL_WORLD := 2.4      # troca de mundo: a estrada da a volta
+
+const BG = preload("res://mapa/fundo.png")
+const COIN_LOCKED = preload("res://mapa/bloqueada.png")
+const COIN_OPEN = preload("res://mapa/atual.png")
+const COIN_DONE = preload("res://mapa/concluida.png")
+const STAR_ON = preload("res://mapa/estrela.png")
+const STAR_OFF = preload("res://mapa/estrela_apagada.png")
+const COIN := 0.5              # escala dos medalhoes
+
+const NODES: Array[Vector2] = [
+	Vector2(234, 590), Vector2(373, 590), Vector2(509, 588), Vector2(648, 590), Vector2(794, 590),
+	Vector2(1005, 394), Vector2(864, 400), Vector2(723, 405), Vector2(581, 406), Vector2(439, 404),
+	Vector2(284, 243), Vector2(430, 238), Vector2(571, 248), Vector2(710, 248), Vector2(841, 243),
+]
+const BENDS := [
+	[Vector2(930, 592), Vector2(1040, 560), Vector2(1125, 500), Vector2(1185, 440), Vector2(1130, 392)],
+	[Vector2(310, 398), Vector2(175, 365), Vector2(100, 310), Vector2(135, 262), Vector2(200, 246)],
+]
+const BOSS_SIZE := [0.36, 0.30, 0.38]
+const BOSS_FEET := [Vector2(1100, 625), Vector2(325, 415), Vector2(1065, 300)]
 
 var travelling := false
 var _dyn: Node2D
@@ -29,107 +48,94 @@ var _world := 0
 var _from := 0
 var _to := 0
 var _t := 0.0
+var _coins: Array[Sprite2D] = []
+var _path := PackedVector2Array()
 
 
 func setup() -> void:
-	var bg := ShapeS.new()
-	bg.painter = _paint_bg
+	var bg := Sprite2D.new()
+	bg.texture = BG
+	bg.centered = false
 	add_child(bg)
 	_dyn = Node2D.new()
 	add_child(_dyn)
 	_title = UiKit.label("", 50, Color(1, 0.88, 0.35), Vector2(0, 8), Vector2(W, 66))
+	_title.add_theme_constant_override("outline_size", 16)
 	add_child(_title)
 	_hint = UiKit.label("", 28, Color.WHITE, Vector2(0, 672), Vector2(W, 40))
+	_hint.add_theme_constant_override("outline_size", 12)
 	add_child(_hint)
 	visible = false
 
 
-## Posicao da fase na trilha (vai, volta e vai: o caminho faz curvas).
+## Posicao da fase: centro de cada plataforma pintada em mapa/fundo.png.
 static func node_pos(phase: int) -> Vector2:
-	var w := phase / Worlds.PER_WORLD
-	var k := phase % Worlds.PER_WORLD
-	if w % 2 == 1:
-		k = Worlds.PER_WORLD - 1 - k
-	return Vector2(190.0 + float(k) * 225.0, 590.0 - float(w) * 200.0 + (12.0 if k % 2 == 1 else -8.0))
+	return NODES[phase]
 
 
-static func _paint_bg(c: CanvasItem) -> void:
-	var bands := [Color(0.16, 0.13, 0.42), Color(0.92, 0.55, 0.42), Color(0.45, 0.78, 0.52)]
-	c.draw_rect(Rect2(0, 0, W, 720), bands[0])
-	c.draw_rect(Rect2(0, 278, W, 442), bands[1])
-	c.draw_rect(Rect2(0, 478, W, 242), bands[2])
-	for i in 24:
-		c.draw_circle(Vector2(fmod(float(i) * 197.0, W), 76.0 + fmod(float(i) * 53.0, 190.0)), 2.0 + float(i % 2), Color(1, 1, 1, 0.6))
-	for i in 16:
-		c.draw_circle(Vector2(float(i) * 86.0, 720.0), 34.0, Color(0.36, 0.68, 0.42))
-	var pts := PackedVector2Array()
-	for p in Worlds.TOTAL:
-		pts.append(node_pos(p))
-	c.draw_polyline(pts, Color(0.30, 0.20, 0.30, 0.55), 26.0)
-	c.draw_polyline(pts, Color(1.0, 0.90, 0.65), 16.0)
-	for p in pts:
-		c.draw_circle(p, 13.0, Color(0.30, 0.20, 0.30, 0.55))
+## Caminho entre duas fases. Na troca de mundo, segue a curva da estrada.
+static func _route(from: int, to: int) -> PackedVector2Array:
+	var pts := PackedVector2Array([NODES[from]])
+	if to == from + 1 and to % Worlds.PER_WORLD == 0:
+		pts.append_array(BENDS[from / Worlds.PER_WORLD])
+	if to != from:
+		pts.append(NODES[to])
+	return pts
 
 
-static func _paint_node(c: CanvasItem, col: Color, done: bool, reached: bool) -> void:
-	c.draw_circle(Vector2(0, 4), 37.0, Color(0.1, 0.06, 0.2, 0.5))
-	c.draw_circle(Vector2.ZERO, 36.0, Color.WHITE if reached else Color(0.5, 0.48, 0.6))
-	c.draw_circle(Vector2.ZERO, 29.0, col if reached else col.lerp(Color(0.35, 0.33, 0.45), 0.7))
-	if done:
-		c.draw_polyline(PackedVector2Array([Vector2(-13, 0), Vector2(-3, 11), Vector2(15, -12)]), Color.WHITE, 8.0)
+## Ponto a uma fracao k (0 a 1) do comprimento do caminho.
+static func _along(pts: PackedVector2Array, k: float) -> Vector2:
+	var total := 0.0
+	for i in pts.size() - 1:
+		total += pts[i].distance_to(pts[i + 1])
+	var left := total * k
+	for i in pts.size() - 1:
+		var d := pts[i].distance_to(pts[i + 1])
+		if left <= d and d > 0.0:
+			return pts[i].lerp(pts[i + 1], left / d)
+		left -= d
+	return pts[pts.size() - 1]
 
 
-static func _paint_castle(c: CanvasItem, beaten: bool) -> void:
-	var col := Color(0.62, 0.60, 0.74) if not beaten else Color(0.98, 0.82, 0.35)
-	var dk := col.darkened(0.3)
-	c.draw_rect(Rect2(-46, -50, 92, 56), col)
-	for x in [-62.0, 34.0]:
-		c.draw_rect(Rect2(x, -78, 28, 84), dk)
-		Art.tri(c, Vector2(x - 6.0, -78), Vector2(x + 14.0, -112), Vector2(x + 34.0, -78), Color(0.88, 0.28, 0.36))
-	for k in 3:
-		c.draw_rect(Rect2(-32.0 + float(k) * 24.0, -62, 14, 14), col)
+func _sprite(tex: Texture2D, pos: Vector2, sc: float) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = tex
+	s.position = pos
+	s.scale = Vector2(sc, sc)
+	_dyn.add_child(s)
+	return s
 
 
 func _fill(reached: int) -> void:
 	for ch in _dyn.get_children():
 		ch.queue_free()
+	_coins.clear()
+	for w in Worlds.COUNT:
+		# chefao vencido aparece tonto e apagadinho
+		var beaten := Save.phase_stars(_player, (w + 1) * Worlds.PER_WORLD - 1) & 1 != 0
+		var path := "res://chefes/%s_%s.png" % [Bosses.IDS[Bosses.idx(w)], "hurt" if beaten else "idle0"]
+		if ResourceLoader.exists(path):
+			var tex: Texture2D = load(path)
+			var spr := _sprite(tex, BOSS_FEET[w], BOSS_SIZE[w])
+			spr.offset = Vector2(0, -tex.get_height() * 0.5)
+			if beaten:
+				spr.modulate = Color(0.68, 0.68, 0.78)
 	for p in Worlds.TOTAL:
 		var pos := node_pos(p)
 		var done := Save.phase_stars(_player, p) & 1 != 0
-		var col: Color = Biomes.LIST[p % Biomes.count()]["g_top"]
-		if p % Biomes.count() == 2:
-			col = Color(0.50, 0.74, 0.96)
-		if Worlds.is_boss(p):
-			var cs := ShapeS.new()
-			cs.painter = _paint_castle.bind(done)
-			cs.position = pos + Vector2(0, -26)
-			_dyn.add_child(cs)
-			var path := "res://chefes/%s_idle0.png" % Bosses.IDS[Bosses.idx(p / Worlds.PER_WORLD)]
-			if ResourceLoader.exists(path):
-				var spr := Sprite2D.new()
-				spr.texture = load(path)
-				spr.scale = Vector2(0.24, 0.24)
-				spr.position = pos + Vector2(92, -56)
-				if done:
-					spr.modulate = Color(0.55, 0.55, 0.65, 0.75)
-				_dyn.add_child(spr)
-		var n := ShapeS.new()
-		n.painter = _paint_node.bind(col, done, done or p <= reached)
-		n.position = pos
-		_dyn.add_child(n)
-		if not done:
-			_dyn.add_child(UiKit.label(str(p + 1), 32, Color.WHITE, pos + Vector2(-40, -24), Vector2(80, 46)))
+		var open := done or p <= reached
+		var coin := _sprite(COIN_DONE if done else (COIN_OPEN if open else COIN_LOCKED), pos + Vector2(0, -4), COIN)
+		_coins.append(coin)
+		if not open:
+			continue
+		var num := UiKit.label(str(p + 1), 76, Color.WHITE, Vector2(-100, -66), Vector2(200, 106))
+		num.add_theme_constant_override("outline_size", 22)
+		coin.add_child(num)
 		var got := Save.star_count(_player, p)
 		for s in 3:
-			var st := ShapeS.new()
-			st.painter = func(c: CanvasItem) -> void: Art.star(c)
-			st.scale = Vector2(0.36, 0.36)
-			st.position = pos + Vector2(-27.0 + float(s) * 27.0, 50.0)
-			if s >= got:
-				st.modulate = Color(0.12, 0.1, 0.25, 0.55)
-			_dyn.add_child(st)
+			_sprite(STAR_ON if s < got else STAR_OFF, pos + Vector2(-31.0 + float(s) * 31.0, 46.0 if s == 1 else 40.0), 0.5)
 	_hero = Avatars.build_hero(_player, _dyn, true)
-	var hs := Players.hero_scale(_player) * 0.62
+	var hs := Players.hero_scale(_player) * 0.74
 	_hero["root"].scale = Vector2(hs, hs)
 
 
@@ -150,6 +156,7 @@ func _refresh_pick() -> void:
 	_hint.text = "Botão A: correr!     Setas: trocar de mundo     B: voltar" if _open_worlds > 1 else "Botão A: correr!     B: voltar"
 	_from = _world * Worlds.PER_WORLD
 	_to = _from
+	_path = _route(_from, _to)
 
 
 ## Entre fases: o heroi vai de 'from' ate 'to' e a corrida segue.
@@ -159,6 +166,7 @@ func open_travel(player: int, from: int, to: int) -> void:
 	_t = 0.0
 	_from = from
 	_to = to
+	_path = _route(from, to)
 	visible = true
 	_fill(to)
 	var left := Worlds.PER_WORLD - 1 - to % Worlds.PER_WORLD
@@ -177,14 +185,18 @@ func close() -> void:
 
 func update(delta: float) -> bool:
 	_t += delta
-	var k := clampf((_t - 0.4) / TRAVEL, 0.0, 1.0) if travelling else 1.0
-	var p := node_pos(_from).lerp(node_pos(_to), k)
-	var hop := absf(sin(k * PI * 3.0)) * 46.0 if travelling and k < 1.0 else absf(sin(_t * 5.0)) * 14.0
+	var dur := TRAVEL_WORLD if _path.size() > 2 else TRAVEL
+	var k := clampf((_t - 0.4) / dur, 0.0, 1.0) if travelling else 1.0
+	var p := _along(_path, k)
+	for i in _coins.size():
+		var sc := COIN * (1.08 + 0.06 * sin(_t * 5.0)) if i == _to else COIN
+		_coins[i].scale = Vector2(sc, sc)
+	var hop := absf(sin(k * PI * (6.0 if _path.size() > 2 else 3.0))) * 46.0 if travelling and k < 1.0 else absf(sin(_t * 5.0)) * 14.0
 	var rt: Node2D = _hero["root"]
 	rt.position = p + Vector2(0, -20.0 - hop)
 	Avatars.set_pose(_hero, "jump" if hop > 12.0 else "stand", _player)
 	if travelling:
-		if _t > 2.9 or (_t > 0.9 and Input.is_action_just_pressed("jump")):
+		if _t > dur + 1.6 or (_t > 0.9 and Input.is_action_just_pressed("jump")):
 			go.emit(_to)
 			return true
 		return false

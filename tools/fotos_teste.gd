@@ -22,6 +22,10 @@ func _process(delta: float) -> void:
 	await RenderingServer.frame_post_draw
 	var im := get_viewport().get_texture().get_image()
 	im.convert(Image.FORMAT_RGB8)
+	if total == 1:            # uma foto so: tamanho original
+		im.save_jpg("%s_0.jpg" % path, 0.92)
+		get_tree().quit()
+		return
 	im.resize(640, 360)
 	if _n % 9 == 0:
 		_sheet = Image.create(1920, 1080, false, Image.FORMAT_RGB8)

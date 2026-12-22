@@ -243,7 +243,10 @@ func _ready() -> void:
 				return
 			if "--screen=travel" in args:
 				_open_screen(map)
-				map.open_travel(sel, 3, 4)
+				var tf := first if first > 0 else 3
+				for tp in tf + 1:
+					Save.add_phase_stars(sel, tp, [7, 3, 5, 1][tp % 4])
+				map.open_travel(sel, tf, tf + 1)
 				return
 			if "--screen=ending" in args:
 				_open_screen(ending)
