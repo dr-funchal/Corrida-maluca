@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cs7cjy3e8xu83"
-path="res://.godot/imported/ilhas.png-14d89b3decab27797afb3102b1de1d85.ctex"
+uid="uid://b8j16bbjd8jtr"
+path="res://.godot/imported/mundo_2.png-f720f081781ef5cd3d59f2ebaa9d2ea3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://mapa/ilhas.png"
-dest_files=["res://.godot/imported/ilhas.png-14d89b3decab27797afb3102b1de1d85.ctex"]
+source_file="res://mapa/mundo_2.png"
+dest_files=["res://.godot/imported/mundo_2.png-f720f081781ef5cd3d59f2ebaa9d2ea3.ctex"]
 
 [params]
 

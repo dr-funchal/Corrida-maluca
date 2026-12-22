@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://by3a57eg50inv"
-path="res://.godot/imported/fundo.png-3bf0295031b40288c1608ee0d8181131.ctex"
+uid="uid://d4llnobfsld2u"
+path="res://.godot/imported/mundo_4.png-5d01764e971811bf30f8d9104e68dbf0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://mapa/fundo.png"
-dest_files=["res://.godot/imported/fundo.png-3bf0295031b40288c1608ee0d8181131.ctex"]
+source_file="res://mapa/mundo_4.png"
+dest_files=["res://.godot/imported/mundo_4.png-5d01764e971811bf30f8d9104e68dbf0.ctex"]
 
 [params]
 
