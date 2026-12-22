@@ -12,6 +12,11 @@ const GROUND_Y := 596.0
 const HERO_X := 270.0
 const DAY_LEN := 120.0
 
+## cenarios com imagens 3D em cenarios/<nome>_{longe,meio,chao}.png (feitas por tools/cenarios3d);
+## os outros usam o desenho de art.gd
+const SCENES := {5: "restaurante", 6: "amazonia", 7: "china", 8: "reino", 9: "franca"}
+const LAYER_BOTTOM := [580.0, 660.0, 724.0]   # borda de baixo de cada faixa na tela
+
 var biome := 0
 var cycle := 0.13        # ponto do dia (0..1); 0.13 = manha
 var night := 0.0         # 0 dia .. 1 noite
@@ -33,6 +38,8 @@ var _far: Array = []
 var _mid: Array = []
 var _ground: Array = []
 var _clouds: Array = []
+var _layers: Array = []      # faixas 3D: longe, meio, chao
+var _cloud_pics: Array = []
 var storm := 0.0         # tempestade de areia: 0 nada .. 1 forte (vai ate o alvo aos poucos)
 var storm_on := false
 var _storm: Node2D
@@ -63,8 +70,14 @@ func setup() -> void:
 		var s := randf_range(0.7, 1.3)
 		cl.scale = Vector2(s, s)
 		_clouds.append(cl)
+		var pic := Sprite2D.new()
+		cl.add_child(pic)
+		_cloud_pics.append(pic)
+	_layers.append(_strip(0))
 	for i in 2:
 		_mid.append(_shape(_bg, func(c: CanvasItem) -> void: Art.mid_hills(c), Vector2(i * W, 0)))
+	_layers.append(_strip(1))
+	_layers.append(_strip(2))
 	for i in 2:
 		_ground.append(_shape(_bg, func(c: CanvasItem) -> void: Art.ground(c), Vector2(i * W, GROUND_Y)))
 	obs_root = Node2D.new()
@@ -84,6 +97,31 @@ func setup() -> void:
 	add_child(fx_root)
 
 
+## Faixa de imagem que se repete na horizontal sem emenda.
+func _strip(i: int) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.centered = false
+	s.region_enabled = true
+	s.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	s.visible = false
+	_bg.add_child(s)
+	return s
+
+
+func _set_pictures() -> void:
+	var id: String = SCENES.get(biome, "")
+	for i in 3:
+		_layers[i].visible = id != ""
+		_layers[i].texture = load("res://cenarios/%s_%s.png" % [id, ["longe", "meio", "chao"][i]]) if id != "" else null
+		if id != "":
+			_layers[i].position.y = LAYER_BOTTOM[i] - _layers[i].texture.get_height()
+	for n in _far + _mid + _ground:
+		n.visible = id == ""
+	for i in _clouds.size():
+		_clouds[i].self_modulate.a = 1.0 if id == "" else 0.0
+		_cloud_pics[i].texture = load("res://cenarios/nuvem.png") if id != "" else null
+
+
 ## Troca o cenario (0 Campo, 1 Deserto, 2 Neve, 3 Doces, 4 Espaco) e avisa por Events.
 func set_biome(i: int) -> void:
 	biome = i % Biomes.count()
@@ -95,6 +133,7 @@ func set_biome(i: int) -> void:
 		n.queue_redraw()
 	for n in _ground:
 		n.queue_redraw()
+	_set_pictures()
 	Events.biome_changed.emit(biome)
 	_sun.visible = biome != 4
 	var cc: Color = Art.pal["cloud"]
@@ -113,6 +152,9 @@ func update(delta: float, speed: float) -> void:
 		_far[i].position.x = float(i) * W - fo
 		_mid[i].position.x = float(i) * W - mo
 		_ground[i].position.x = float(i) * W - go
+	for i in 3:
+		if _layers[i].texture != null:
+			_layers[i].region_rect = Rect2([fo, mo, go][i], 0, W, _layers[i].texture.get_height())
 	for cl in _clouds:
 		cl.position.x -= (14.0 + speed * 0.04) * delta
 		if cl.position.x < -160.0:

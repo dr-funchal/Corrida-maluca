@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:transparent;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module">
+// ?tema=reino&peca=longe : desenha uma peca na resolucao 2x (o script gerar.sh salva em PNG)
+import { stage } from './kit.js';
+const q = new URLSearchParams(location.search), { layers } = await import(`./${q.get('tema')}.js`), L = layers[q.get('peca')];
+const s = stage(L.w, L.h, { baseline: L.base, ...(L.sky || {}) }); L.build(s.scene); s.render();
+</script>

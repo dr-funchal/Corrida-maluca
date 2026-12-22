@@ -47,7 +47,7 @@ func open(player: int, score: int, stars: int, max_stars: int, first: bool) -> v
 	_heroes.clear()
 	_conf.clear()
 	_dyn.add_child(UiKit.label("Parabéns, %s!" % Players.name_of(player), 92, Color(1, 0.88, 0.3), Vector2(0, 14), Vector2(W, 120)))
-	_dyn.add_child(UiKit.label("Você venceu os 3 chefões e terminou o jogo!", 40, Color.WHITE, Vector2(0, 128), Vector2(W, 54)))
+	_dyn.add_child(UiKit.label("Você venceu os 4 chefões e terminou o jogo!", 40, Color.WHITE, Vector2(0, 128), Vector2(W, 54)))
 	_trophy = ShapeS.new()
 	_trophy.painter = func(c: CanvasItem) -> void: Art.sticker_icon(c, "trophy")
 	_trophy.position = Vector2(640, 300)

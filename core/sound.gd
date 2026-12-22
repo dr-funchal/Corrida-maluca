@@ -5,8 +5,9 @@ extends Node
 const RATE := 22050            # taxa das musicas pre-geradas (audio/musica_N.wav)
 const SFX_RATE := 16000        # taxa dos efeitos sintetizados
 const MUSIC_DB := -12.0
-## ganho por faixa (dB): 0 Campo, 1 Deserto, 2 Neve, 3 Doces, 4 Espaco, 5 Superpoder
-const MUSIC_GAIN := [0.0, 2.0, 4.5, 3.0, 3.5, 0.0]
+## ganho por faixa (dB): 0 Campo, 1 Deserto, 2 Neve, 3 Doces, 4 Espaco, 5 Superpoder,
+##   6 Restaurante, 7 Amazonia, 8 China Antiga, 9 Reino Magico, 10 Franca Encantada
+const MUSIC_GAIN := [0.0, 2.0, 4.5, 3.0, 3.5, 0.0, 2.0, 2.5, 3.0, 3.5, 2.5]
 const SUPER_TRACK := 5
 const Players = preload("res://data/players.gd")
 
@@ -23,7 +24,7 @@ var _next := 0
 var _music: AudioStreamPlayer
 var _tracks: Array = []
 var _cur := -1
-var _pos := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+var _pos := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var _tw: Tween
 var _biome := 0
 var _star := false
@@ -51,7 +52,7 @@ func _ready() -> void:
 	_voice = AudioStreamPlayer.new()
 	_voice.volume_db = -1.0
 	add_child(_voice)
-	for i in 6:
+	for i in MUSIC_GAIN.size():
 		# o loop e configurado na importacao (audio/*.wav.import: loop_mode=2)
 		_tracks.append(load("res://audio/musica_%d.wav" % i))
 	_connect_events()
@@ -115,7 +116,7 @@ func _on_run_end(s: Dictionary) -> void:
 
 
 func _on_biome(b: int) -> void:
-	_biome = b
+	_biome = b if b < SUPER_TRACK else b + 1   # a faixa 5 e a do superpoder
 	if not _star:
 		music(b)
 

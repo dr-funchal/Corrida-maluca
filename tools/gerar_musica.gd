@@ -1,6 +1,8 @@
 extends SceneTree
 ## Ferramenta (so para o desenvolvimento): compoe as musicas do jogo e salva em audio/musica_N.wav
 ##   0 Campo   1 Deserto   2 Neve   3 Doces   4 Espaco   5 Superpoder
+##   6 Restaurante   7 Amazonia   8 China Antiga   9 Reino Magico   10 Franca Encantada
+## Para gerar so algumas: acrescente os numeros no fim, ex.: ... gerar_musica.gd -- 6 7
 ## Uso: godot --headless --path . --script tools/gerar_musica.gd
 
 const MRATE := 22050
@@ -8,8 +10,11 @@ var _rng := 987654321
 
 
 func _init() -> void:
-	var names := ["Campo", "Deserto", "Neve", "Doces", "Espaço", "Superpoder"]
-	for i in 6:
+	var names := ["Campo", "Deserto", "Neve", "Doces", "Espaço", "Superpoder", "Restaurante", "Amazônia", "China Antiga", "Reino Mágico", "França Encantada"]
+	var only := OS.get_cmdline_user_args()
+	for i in names.size():
+		if not only.is_empty() and not str(i) in only:
+			continue
 		var st: AudioStreamWAV = _music_campo() if i == 0 else _track(_spec(i))
 		var err := st.save_to_wav("res://audio/musica_%d.wav" % i)
 		print("faixa ", i, " (", names[i], ") salva, erro=", err)
@@ -255,6 +260,76 @@ func _spec(i: int) -> Dictionary:
 				"pad": 0.05, "lp": 0.5,
 				"drums": {"kick": [0, 4, 8, 12], "kick2": [0, 4, 8, 12, 14], "snare": [4, 12], "fill": [4, 12, 13, 14, 15],
 					"hat": [0, 2, 4, 6, 8, 10, 12], "open": [14], "kick_vol": 0.5, "snare_vol": 0.26, "hat_vol": 0.10, "crash": 0.12},
+			}
+		6:  # RESTAURANTE: tarantela alegre
+			return {
+				"bpm": 144, "root": 60, "scale": [0, 2, 4, 5, 7, 9, 11], "lift": 12,
+				"lead": [[5, 6, 5, 3, 5, 0, 8, 0], [7, 8, 7, 5, 4, 0, 2, 0], [4, 5, 4, 2, 4, 0, 7, 0], [6, 7, 6, 5, 3, 0, 1, 0],
+					[8, 0, 8, 7, 6, 0, 8, 0], [6, 0, 6, 5, 4, 0, 6, 0], [5, 4, 3, 4, 5, 6, 7, 9], [8, 0, 5, 0, 8, 0, 0, 0]],
+				"chords": [[48, [60, 64, 67, 72]], [43, [59, 62, 67, 71]], [43, [59, 62, 67, 71]], [48, [60, 64, 67, 72]],
+					[41, [60, 65, 69, 72]], [41, [60, 65, 69, 72]], [43, [59, 62, 67, 71]], [48, [60, 64, 67, 72]]],
+				"lead_type": 0, "lead_vol": 0.16, "lead_len": 1.5, "vib": 0.012,
+				"bass_type": 5, "bass_vol": 0.30, "bass_pat": [0, -99, -99, 0, 7, -99, -99, 7],
+				"arp_type": 8, "arp_vol": 0.08, "arp_len": 1.6, "arp_step": 2, "arp_shift": 12, "arp_seq": [0, 0, 2, 0, 3, 0, 1, 0, 2, 0, 3, 0, 1, 0, 2, 0],
+				"pad": 0.0, "lp": 0.6,
+				"drums": {"kick": [0, 8], "kick2": [0, 6, 8], "snare": [4, 12], "fill": [4, 12, 14, 15], "hat": [2, 6, 10, 14], "open": [],
+					"kick_vol": 0.42, "snare_vol": 0.20, "hat_vol": 0.12, "crash": 0.08},
+			}
+		7:  # AMAZONIA: tambores, marimba e flauta pentatonica
+			return {
+				"bpm": 120, "root": 62, "scale": [0, 2, 4, 5, 7, 9, 10], "lift": 12,
+				"lead": [[1, 0, 3, 5, 0, 5, 6, 5], [3, 0, 5, 3, 0, 2, 1, 0], [1, 0, 3, 5, 0, 6, 8, 6], [5, 0, 3, 5, 0, 0, 0, 0],
+					[8, 0, 8, 6, 0, 5, 6, 0], [5, 0, 6, 5, 0, 3, 2, 0], [3, 5, 0, 6, 5, 0, 3, 2], [1, 0, 3, 2, 1, 0, 0, 0]],
+				"chords": [[38, [62, 66, 69, 74]], [38, [62, 66, 69, 74]], [43, [62, 67, 71, 74]], [38, [62, 66, 69, 74]],
+					[36, [60, 64, 67, 72]], [43, [62, 67, 71, 74]], [36, [60, 64, 67, 72]], [38, [62, 66, 69, 74]]],
+				"lead_type": 2, "lead_vol": 0.24, "lead_len": 2.2, "vib": 0.0,
+				"bass_type": 5, "bass_vol": 0.32, "bass_pat": [0, -99, -99, 0, -99, 0, 7, -99],
+				"arp_type": 2, "arp_vol": 0.09, "arp_len": 1.6, "arp_step": 1, "arp_shift": 0, "arp_seq": [0, 2, 1, 3, 0, 2, 3, 1, 0, 2, 1, 3, 2, 1, 3, 2],
+				"pad": 0.03, "lp": 0.52,
+				"drums": {"kick": [0, 3, 6, 10, 12], "kick2": [0, 3, 6, 8, 10, 12, 14], "snare": [4, 14], "fill": [4, 7, 10, 12, 13, 14, 15],
+					"hat": [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14], "open": [], "kick_vol": 0.46, "snare_vol": 0.13, "hat_vol": 0.06},
+			}
+		8:  # CHINA ANTIGA: escala pentatonica (graus 1 2 3 5 6), cordas dedilhadas
+			return {
+				"bpm": 116, "root": 67, "scale": [0, 2, 4, 5, 7, 9, 11], "lift": 0,
+				"lead": [[5, 0, 6, 8, 0, 6, 5, 0], [3, 0, 5, 6, 5, 3, 2, 0], [1, 0, 2, 3, 0, 5, 3, 2], [3, 0, 2, 1, 2, 0, 0, 0],
+					[8, 0, 9, 10, 0, 9, 8, 6], [5, 0, 6, 8, 6, 5, 3, 0], [2, 3, 5, 0, 6, 5, 3, 2], [1, 0, 2, 0, 1, 0, 0, 0]],
+				"chords": [[43, [67, 69, 74, 79]], [40, [64, 67, 71, 76]], [48, [64, 67, 72, 76]], [50, [62, 69, 74, 76]],
+					[43, [67, 69, 74, 79]], [40, [64, 67, 71, 76]], [50, [62, 69, 74, 76]], [43, [67, 69, 74, 79]]],
+				"lead_type": 0, "lead_vol": 0.13, "lead_len": 2.2, "vib": 0.018,
+				"bass_type": 5, "bass_vol": 0.26, "bass_pat": [0, -99, -99, -99, 7, -99, 0, -99],
+				"arp_type": 8, "arp_vol": 0.12, "arp_len": 3.2, "arp_step": 2, "arp_shift": 12, "arp_seq": [0, 0, 1, 0, 2, 0, 3, 0, 2, 0, 1, 0, 2, 0, 3, 0],
+				"pad": 0.025, "lp": 0.5,
+				"drums": {"kick": [0, 6, 8], "kick2": [0, 3, 6, 8, 11], "snare": [12], "fill": [8, 10, 12, 13, 14, 15], "hat": [4, 12], "open": [8],
+					"kick_vol": 0.48, "snare_vol": 0.12, "hat_vol": 0.08, "crash": 0.14},
+			}
+		9:  # REINO MAGICO: valsinha de caixinha de musica em ritmo de corrida
+			return {
+				"bpm": 138, "root": 65, "scale": [0, 2, 4, 5, 7, 9, 11], "lift": 12,
+				"lead": [[1, 0, 3, 0, 5, 0, 8, 0], [7, 0, 6, 0, 5, 0, 0, 0], [4, 0, 6, 0, 8, 0, 9, 0], [8, 0, 7, 0, 5, 0, 0, 0],
+					[10, 0, 9, 8, 6, 0, 8, 0], [9, 0, 8, 7, 5, 0, 7, 0], [6, 7, 8, 0, 4, 0, 7, 0], [8, 0, 5, 0, 8, 0, 0, 0]],
+				"chords": [[41, [65, 69, 72, 77]], [48, [64, 67, 72, 76]], [46, [65, 70, 74, 77]], [48, [64, 67, 72, 76]],
+					[38, [65, 69, 74, 77]], [45, [64, 69, 72, 76]], [46, [65, 70, 74, 77]], [41, [65, 69, 72, 77]]],
+				"lead_type": 1, "lead_vol": 0.20, "lead_len": 4.0, "vib": 0.0,
+				"bass_type": 5, "bass_vol": 0.25, "bass_pat": [0, -99, 7, -99, 0, -99, 7, -99],
+				"arp_type": 1, "arp_vol": 0.055, "arp_len": 3.0, "arp_step": 1, "arp_shift": 12, "arp_seq": [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 2, 1, 0, 1, 2, 3],
+				"pad": 0.045, "lp": 0.5,
+				"drums": {"kick": [0, 8], "kick2": [0, 8, 14], "snare": [4, 12], "fill": [12, 14, 15], "hat": [2, 6, 10, 14], "open": [],
+					"kick_vol": 0.36, "snare_vol": 0.12, "hat_vol": 0.09, "crash": 0.1},
+			}
+		10:  # FRANCA ENCANTADA: baile menor com jeito de acordeao
+			return {
+				"bpm": 134, "root": 57, "scale": [0, 2, 3, 5, 7, 8, 11], "lift": 12,
+				"lead": [[8, 0, 9, 10, 0, 9, 8, 0], [7, 0, 8, 9, 0, 8, 7, 0], [6, 0, 8, 10, 0, 8, 6, 0], [5, 0, 7, 9, 0, 7, 5, 0],
+					[4, 0, 6, 8, 0, 11, 10, 0], [8, 0, 10, 12, 0, 10, 8, 0], [7, 8, 9, 0, 11, 9, 7, 0], [8, 0, 5, 0, 8, 0, 0, 0]],
+				"chords": [[45, [60, 64, 69, 72]], [40, [59, 64, 68, 71]], [41, [60, 65, 69, 72]], [40, [59, 64, 68, 71]],
+					[38, [62, 65, 69, 74]], [45, [60, 64, 69, 72]], [40, [59, 64, 68, 71]], [45, [60, 64, 69, 72]]],
+				"lead_type": 3, "lead_vol": 0.16, "lead_len": 1.9, "vib": 0.012,
+				"bass_type": 5, "bass_vol": 0.30, "bass_pat": [0, -99, 7, -99, 0, -99, 7, -99],
+				"arp_type": 8, "arp_vol": 0.09, "arp_len": 1.6, "arp_step": 2, "arp_shift": 12, "arp_seq": [0, 0, 2, 0, 1, 0, 3, 0, 0, 0, 2, 0, 1, 0, 3, 0],
+				"pad": 0.03, "lp": 0.5,
+				"drums": {"kick": [0, 8], "kick2": [0, 8, 10], "snare": [4, 12], "fill": [4, 12, 13, 14, 15], "hat": [2, 6, 10, 14], "open": [],
+					"kick_vol": 0.42, "snare_vol": 0.17, "hat_vol": 0.09, "crash": 0.12},
 			}
 	# 5: SUPERPODER: rapida e triunfante
 	return {

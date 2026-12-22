@@ -1,6 +1,6 @@
 extends Node2D
 ## Corrida Maluca - corrida lateral para criancas pequenas.
-## Aventura: 15 fases em 3 mundos (data/worlds.gd), com chefao no fim de cada mundo e um final.
+## Aventura: 20 fases em 4 mundos (data/worlds.gd), com chefao no fim de cada mundo e um final.
 ## Os outros modos (infinita, desafio do dia, revezamento, treino) seguem sem linha de chegada.
 ## Pular (A/X/seta para cima/OK), abaixar (B/Y/seta para baixo).
 ## Tudo e criado por codigo; a arte vem de art.gd.
@@ -576,7 +576,7 @@ func _game_over() -> void:
 	var sc := int(score)
 	var prev_best := Save.best(sel)
 	new_record = Save.add_game(sel, sc, phase + 1)
-	over.show_result(sel, sc, new_record, prev_best, phase + 1)
+	over.show_result(sel, sc, new_record, prev_best, phase + 1, Biomes.name_of(world.biome))
 	if run_mode == "relay":
 		relay_scores[relay_idx] = sc
 		var last := relay_idx >= relay.size() - 1
@@ -921,7 +921,7 @@ func _begin_phase(p: int) -> void:
 	on_ground = true
 	jump_buf = 0.0
 	speed = 300.0
-	var b := p % Biomes.count()
+	var b := Worlds.biome_of(p)
 	var wn := Worlds.world_of(p)
 	world.set_biome(b)
 	world.cycle = float(Worlds.CYCLE[wn])
@@ -1065,9 +1065,9 @@ func _on_zone(o) -> void:
 		_burst(Vector2(HERO_X, GROUND_Y - 30.0), Color(0.6, 1.0, 0.6), 10, 260.0)
 
 
-## No Espaco a gravidade e menor (menos durante o chefao, para a luta ser igual nos tres mundos).
+## No Espaco e no Reino Magico a gravidade e menor (menos durante o chefao, para a luta ser igual em todos os mundos).
 func _low_gravity() -> bool:
-	return adventure and world.biome == 4 and not boss.active and boss_cycle < 0
+	return adventure and (world.biome == 4 or world.biome == 8) and not boss.active and boss_cycle < 0
 
 
 func _hero_physics(delta: float) -> void:

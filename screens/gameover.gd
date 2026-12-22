@@ -4,7 +4,6 @@ extends Node2D
 const UiKit = preload("res://screens/ui_kit.gd")
 const Avatars = preload("res://game/avatars.gd")
 const Players = preload("res://data/players.gd")
-const Biomes = preload("res://data/biomes.gd")
 
 var _title: Label
 var _score: Label
@@ -44,8 +43,8 @@ func set_hints(a: String, b: String) -> void:
 	_hint_b.text = b
 
 
-func show_result(player: int, score: int, new_record: bool, prev_best: int, phase: int) -> void:
-	_title.text = "Que corrida!" if phase <= 1 else "Fase %d: %s" % [phase, Biomes.name_of((phase - 1) % Biomes.count())]
+func show_result(player: int, score: int, new_record: bool, prev_best: int, phase: int, place: String) -> void:
+	_title.text = "Que corrida!" if phase <= 1 else "Fase %d: %s" % [phase, place]
 	_score.text = "%d pontos" % score
 	_rec.text = "Novo recorde!" if new_record else "Faltaram %d para o recorde" % (prev_best - score + 1)
 	# quem esta na frente hoje

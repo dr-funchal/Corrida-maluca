@@ -24,5 +24,5 @@ const LIST := [
 	{"id": "shop_1", "name": "Estiloso", "desc": "Compre algo no guarda-roupa", "scope": "life", "stat": "purchases", "goal": 1, "icon": "hat"},
 	{"id": "world_1", "name": "Mundo salvo", "desc": "Termine um mundo da aventura", "scope": "run", "stat": "worlds", "goal": 1, "icon": "flag"},
 	{"id": "stars_20", "name": "20 estrelas", "desc": "Junte 20 estrelas das missões", "scope": "adventure", "stat": "stars", "goal": 20, "icon": "star"},
-	{"id": "champion", "name": "Campeão", "desc": "Vença os 3 chefões e termine o jogo", "scope": "run", "stat": "wins", "goal": 1, "icon": "trophy"},
+	{"id": "champion", "name": "Campeão", "desc": "Vença os 4 chefões e termine o jogo", "scope": "run", "stat": "wins", "goal": 1, "icon": "trophy"},
 ]

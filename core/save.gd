@@ -8,6 +8,7 @@ const BACKUP := "user://save_v2.bak"
 const VERSION := 3
 const HISTORY_MAX := 300
 const Players = preload("res://data/players.gd")
+const Worlds = preload("res://data/worlds.gd")
 
 var enabled := true            # testes automaticos desligam a gravacao
 var data: Dictionary = {}
@@ -200,13 +201,16 @@ func add_sticker(i: int, id: String) -> void:
 
 # ------------------------------------------------------------------- aventura
 
-## Quantos mundos a crianca pode escolher no mapa (1 a 3).
+## Quantos mundos a crianca pode escolher no mapa (1 a 4). Quem ja venceu o Golem antes do 4o mundo existir tambem entra nele.
 func worlds_open(i: int) -> int:
-	return clampi(int(data["players"][i].get("world", 0)) + 1, 1, 3)
+	var w := int(data["players"][i].get("world", 0)) + 1
+	if phase_stars(i, (Worlds.COUNT - 1) * Worlds.PER_WORLD - 1) & 1 != 0:
+		w = Worlds.COUNT
+	return clampi(w, 1, Worlds.COUNT)
 
 
 func open_world(i: int, w: int) -> void:
-	data["players"][i]["world"] = maxi(int(data["players"][i].get("world", 0)), mini(w, 2))
+	data["players"][i]["world"] = maxi(int(data["players"][i].get("world", 0)), mini(w, Worlds.COUNT - 1))
 
 
 ## Estrelas da missao de cada fase, em bits: 1 chegou ao fim | 2 juntou as macas | 4 nao bateu.

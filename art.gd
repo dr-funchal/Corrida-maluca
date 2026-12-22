@@ -53,6 +53,7 @@ static func hills(c: CanvasItem, base: float, a1: float, k1: int, p1: float, a2:
 # ------------------------------------------------------------------- cenario
 
 const Biomes = preload("res://data/biomes.gd")
+const Pictures = preload("res://pictures.gd")   # obstaculos do 4o mundo
 
 static var pal: Dictionary = Biomes.LIST[0]
 
@@ -116,7 +117,9 @@ static func mid_hills(c: CanvasItem) -> void:
 	hills(c, 566.0, 92.0, 3, 2.0, 40.0, 7, 0.4, col)
 	var kind: int = pal["tree"]
 	var tc: Color = pal["tree_col"]
+	var n := 0
 	for x in [140.0, 470.0, 760.0, 1100.0]:
+		n += 1
 		var y := hill_y(x, 566.0, 92.0, 3, 2.0, 40.0, 7, 0.4) + 6.0
 		if kind == 0:
 			c.draw_rect(Rect2(x - 6.0, y - 40.0, 12.0, 44.0), Color(0.55, 0.38, 0.24))
@@ -176,6 +179,8 @@ static func ground(c: CanvasItem) -> void:
 		if decor == 0 or decor == 3:
 			tri(c, Vector2(x - 9, -8), Vector2(x - 1, -26), Vector2(x + 7, -8), tuft)
 			tri(c, Vector2(x + 1, -8), Vector2(x + 10, -22), Vector2(x + 17, -8), tuft.darkened(0.06))
+		elif decor >= 5:
+			break
 		elif decor == 2:
 			ell(c, Vector2(x, -10), 16.0, 7.0, Color(1, 1, 1))
 		else:
@@ -311,6 +316,9 @@ static func crystal(c: CanvasItem) -> void:
 
 ## Desenha um obstaculo de chao pelo id (ver data/obstacles.gd).
 static func obstacle(c: CanvasItem, kind: String) -> void:
+	if Pictures.has(kind):
+		Pictures.obstacle(c, kind)
+		return
 	match kind:
 		"rock_sand":
 			rock(c, Color(0.88, 0.72, 0.46), Color(0.97, 0.84, 0.60))

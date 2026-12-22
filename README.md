@@ -6,11 +6,13 @@ and voices are in Brazilian Portuguese.
 
 ## Features
 
-- **An adventure with an ending:** 15 levels across 3 worlds, with a map and
+- **An adventure with an ending:** 20 levels across 4 worlds, with a map and
   finish lines. Winning unlocks endless mode.
 - **Two actions only:** jump and duck.
-- **Five settings, each with its own twist:** pits, sandstorms, ice, bouncy
-  jelly and low gravity.
+- **Ten settings, each with its own twist:** pits, sandstorms, ice, bouncy
+  jelly, low gravity, falling fireworks and more. The last world visits a food
+  street, the Amazon rainforest, ancient China, a fairy-tale theme park and an
+  enchanted Alsatian village.
 - **Boss fights with unique challenges:** return the golden ball, collect water
   buckets, repeat the arrow sequence. Failing a challenge never costs a life.
 - **Difficulty that adapts to each child.**
@@ -35,6 +37,15 @@ template, adapt the paths and signing key in `build.sh`, then:
 
     ./build.sh
     ./instalar.sh <FIRE_TV_IP>
+
+## Rendered scenery
+
+The scenery of the last world, its obstacles and its boss are 3D scenes written
+in code (three.js) and rendered to PNG with headless Chrome. To change one, edit
+`tools/cenarios3d/<theme>.js`, then:
+
+    python3 tools/cenarios3d/gerar.py <theme> <folder> [piece ...]
+    godot --headless --path . --script tools/cenarios3d/preparar.gd -- <folder> <theme>
 
 ## License
 

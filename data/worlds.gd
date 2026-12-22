@@ -1,19 +1,25 @@
 extends RefCounted
-## Aventura: 3 mundos de 5 fases (uma por cenario). A 5a fase de cada mundo tem o chefao.
+## Aventura: 4 mundos de 5 fases (uma por cenario; o 4o tem cenarios proprios). A 5a fase de cada mundo tem o chefao.
 ## Vencer o chefao do ultimo mundo termina o jogo (tela de festa) e libera a corrida infinita.
 
-const COUNT := 3
+const COUNT := 4
 const PER_WORLD := 5
 const TOTAL := COUNT * PER_WORLD
-const NAMES := ["Mundo do Robô", "Mundo do Dragão", "Mundo do Golem"]
+const NAMES := ["Mundo do Robô", "Mundo do Dragão", "Mundo do Golem", "Mundo da Magia"]
 ## hora do dia em que cada fase comeca (World.cycle): manha, por do sol e noite
-const CYCLE := [0.10, 0.42, 0.56]
+const CYCLE := [0.10, 0.42, 0.56, 0.10]
 ## novidade de cada cenario (texto do aviso)
-const NEWS := ["Cuidado com os buracos!", "Lá vem a tempestade de areia!", "O gelo faz escorregar!", "Pise na gelatina para voar!", "Aqui os pulos são de astronauta!"]
+const NEWS := ["Cuidado com os buracos!", "Lá vem a tempestade de areia!", "O gelo faz escorregar!", "Pise na gelatina para voar!", "Aqui os pulos são de astronauta!",
+	"Pule no pudim para voar!", "Cuidado com o rio e o jacaré!", "Olha os fogos caindo do céu!", "Pó de fada: pulos bem altos!", "O salão encerado escorrega!"]
 
 
 static func world_of(phase: int) -> int:
 	return clampi(phase / PER_WORLD, 0, COUNT - 1)
+
+
+## Cenario da fase: os 3 primeiros mundos repetem os cenarios 0 a 4; o 4o usa 5 a 9.
+static func biome_of(phase: int) -> int:
+	return phase % PER_WORLD + (PER_WORLD if world_of(phase) == COUNT - 1 else 0)
 
 
 static func is_boss(phase: int) -> bool:

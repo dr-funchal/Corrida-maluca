@@ -3,7 +3,7 @@ extends Node2D
 ##   1) ataque: padroes de obstaculos e golpes proprios de cada chefao;
 ##   2) desafio (game/challenge.gd): devolver a bola, apagar o fogo ou repetir a sequencia.
 ##      Acertar machuca o chefao; errar nao tira vida, mas ele ri e ataca de novo.
-## No ultimo ponto de vida do Golem os tres desafios vem em seguida.
+## No ultimo ponto de vida do Golem e da Fera os tres desafios vem em seguida.
 ## Sem vida, ele fica tonto e a crianca da o golpe final (apertar bem rapido).
 
 signal defeated
@@ -143,6 +143,8 @@ func _special() -> String:
 			return ["lob", "breath"][randi() % 2]
 		2:
 			return ["lob", "quake"][randi() % 2]
+		3:
+			return ["lob", "breath", "quake"][randi() % 3]
 	return "lob"
 
 
@@ -185,7 +187,9 @@ func _open_challenge() -> void:
 	_t = 0.0
 	if _queue.is_empty():
 		_queue = [Bosses.challenge(_cycle)]
-		if Bosses.idx(_cycle) == 2 and hp == 1:
+		if _queue[0] == "mix":
+			_queue = [["ball", "buckets", "arrows"][(max_hp - hp) % 3]]
+		if Bosses.idx(_cycle) >= 2 and hp == 1:
 			_queue = ["ball", "buckets", "arrows"]
 	challenge.start(_queue[0], _cycle, _easy, max_hp - hp, _director)
 

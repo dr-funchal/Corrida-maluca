@@ -30,7 +30,9 @@ const K_PET := 4
 const K_MOUNT := 5
 const K_BUCKET := 6
 ## a novidade de cada cenario aparece sempre: um a cada SIGN_EVERY desafios
-const SIGNATURE := ["hole", "hopper", "ice", "jelly", "meteor"]
+const SIGNATURE := ["hole", "hopper", "ice", "jelly", "meteor", "jelly", "hole", "meteor", "hopper", "ice"]
+## desenho proprio de cada novidade no 4o mundo: [padrao de sempre] -> obstaculo do cenario
+const SKIN := {5: {"jelly": "pudding"}, 6: {"hole": "river"}, 7: {"meteor": "firework"}, 9: {"ice": "wax"}}
 const SIGN_EVERY := 4
 const HERO_X := 270.0
 
@@ -96,7 +98,7 @@ var shield := false
 var want_pet := false      # o companheiro pode aparecer (tem, esta equipado e juntou macas)
 var want_mount := false
 var ease := 1.0
-var wld := 0               # mundo da aventura (0..2): libera padroes novos
+var wld := 0               # mundo da aventura (0..3): libera padroes novos
 var adapt := 1.0           # ajuste automatico: menor = mais espaco entre os desafios
 var air_k := 1.0           # tempo de pulo relativo (maior no Espaco): afasta os obstaculos
 var practice := false      # modo treino: nada de itens especiais (escudo, coracao, ajudantes, estrela)
@@ -354,7 +356,7 @@ func fireball(x: float) -> void:
 func quake(x: float, sp: float, n: int = 2) -> float:
 	var off := sp * 1.05 * air_k + 60.0
 	for i in n:
-		var m := _add_flying_rock("meteor", x + float(i) * off, -80.0, true)
+		var m := _add_flying_rock(_skin("meteor"), x + float(i) * off, -80.0, true)
 		m.fall = true
 		m.vy = 1100.0
 	return off * float(n - 1)
@@ -430,6 +432,8 @@ func _spawn_pattern(pat: String, sp: float) -> float:
 				_apple_arc(x, 5)
 		"twins":
 			var k: String = kinds[_rng.randi() % kinds.size()]
+			if Obstacles.DEF[k][0] > 50.0:
+				k = kinds[0]   # largo demais para vir em dupla (jacare, tronco)
 			_add_ground(k, x)
 			# devagar o pulo cobre menos chao: os dois ficam mais juntos
 			var tw := clampf(raw * 0.18, 60.0, 96.0)
@@ -479,7 +483,7 @@ func _spawn_pattern(pat: String, sp: float) -> float:
 		"hopper":
 			# obstaculo de chao que fica pulando: e preciso escolher a hora
 			var h := _add_ground(kinds[_rng.randi() % kinds.size()], x)
-			h.hop = (60.0 + 15.0 * float(wld)) * (0.5 if ease < 0.8 else 1.0)
+			h.hop = (60.0 + 15.0 * float(mini(wld, 2))) * (0.5 if ease < 0.8 else 1.0)
 			_apple_arc(x + 60.0, 5)
 		"hops":
 			# tres obstaculos em ritmo: pular, cair e pular de novo
@@ -527,7 +531,7 @@ func _spawn_pattern(pat: String, sp: float) -> float:
 				_apple_arc(x + float(i) * off5, 4)
 			extent = off5 * 2.0
 		"ice":
-			var ic := _add_ground("ice", x + 240.0)
+			var ic := _add_ground(_skin("ice"), x + 240.0)
 			ic.zone = "ice"
 			_apple_row(x + 240.0, 6, GROUND_Y - 44.0)
 			extent = 480.0
@@ -537,7 +541,7 @@ func _spawn_pattern(pat: String, sp: float) -> float:
 				_add_ground(kinds[_rng.randi() % kinds.size()], x + extent)
 		"jelly":
 			# a gelatina lanca o heroi por ~1,1 s; as macas mostram o caminho no ar
-			var j := _add_ground("jelly", x)
+			var j := _add_ground(_skin("jelly"), x)
 			j.zone = "jelly"
 			for i in 6:
 				var f := (float(i) + 0.8) / 6.6
@@ -591,8 +595,12 @@ func _spawn_pattern(pat: String, sp: float) -> float:
 	return extent
 
 
+func _skin(kind: String) -> String:
+	return str(SKIN.get(biome, {}).get(kind, kind))
+
+
 func _add_hole(x: float) -> void:
-	var o := _add_ground("hole", x)
+	var o := _add_ground(_skin("hole"), x)
 	o.flat = true
 
 
@@ -616,7 +624,7 @@ func _spawn_logic(delta: float, sp: float) -> void:
 	_count += 1
 	var pat := pick_pattern()
 	if _count % SIGN_EVERY == 2 and dtime > 4.0 and not (biome == 1 and wld == 0):   # no 1o Deserto a novidade e a tempestade
-		pat = "holes" if biome == 0 and wld > 0 else str(SIGNATURE[biome])
+		pat = "holes" if (biome == 0 or biome == 6) and wld > 0 else str(SIGNATURE[biome])
 	var extent := _spawn_pattern(pat, sp)
 	var gap := _rng.randf_range(780.0, 1150.0) - minf(float(dphase) * 45.0, 260.0) - minf(dtime, 100.0) * 1.2 - float(cyc) * 40.0
 	# o espaco minimo acompanha a velocidade: sempre da tempo de cair e pular de novo

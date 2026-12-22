@@ -19,7 +19,23 @@ const LIST := [
 	 "g_dark": Color(0.43, 0.26, 0.20), "tuft": Color(1.0, 0.68, 0.84), "decor": 3, "cloud": Color(1.0, 0.92, 0.97, 0.95), "obstacles": ["lollipop", "cupcake", "lollipop"]},
 	{"name": "Espaço", "sky_top": Color("070726"), "sky_bot": Color("2d1c62"), "far": Color(0.25, 0.20, 0.52), "mid": Color(0.38, 0.32, 0.68),
 	 "tree": 4, "tree_col": Color(0.45, 0.95, 1.0), "g_top": Color(0.55, 0.58, 0.70), "g_hi": Color(0.72, 0.75, 0.86), "g_dirt": Color(0.36, 0.38, 0.52),
-	 "g_dark": Color(0.27, 0.28, 0.40), "tuft": Color(0.62, 0.65, 0.78), "decor": 4, "cloud": Color(0.8, 0.7, 1.0, 0.5), "obstacles": ["alien", "rock_moon", "crystal"]}
+	 "g_dark": Color(0.27, 0.28, 0.40), "tuft": Color(0.62, 0.65, 0.78), "decor": 4, "cloud": Color(0.8, 0.7, 1.0, 0.5), "obstacles": ["alien", "rock_moon", "crystal"]},
+	# 4o mundo (imagens 3D em cenarios/; ver SCENES em game/world.gd)
+	{"name": "Restaurante", "sky_top": Color("4aa8f0"), "sky_bot": Color("fff3d6"), "far": Color(1.00, 0.86, 0.66), "mid": Color(0.98, 0.74, 0.50),
+	 "tree": 5, "tree_col": Color(0.98, 0.74, 0.50), "g_top": Color(0.98, 0.96, 0.92), "g_hi": Color(1.00, 1.00, 1.00), "g_dirt": Color(0.78, 0.52, 0.36),
+	 "g_dark": Color(0.66, 0.42, 0.28), "tuft": Color(1.00, 1.00, 1.00), "decor": 5, "cloud": Color(1.00, 0.97, 0.92, 0.95), "obstacles": ["burger", "soda", "pizza"]},
+	{"name": "Amazônia", "sky_top": Color("36b3c9"), "sky_bot": Color("e2fbd2"), "far": Color(0.42, 0.72, 0.60), "mid": Color(0.18, 0.56, 0.32),
+	 "tree": 6, "tree_col": Color(0.18, 0.56, 0.32), "g_top": Color(0.20, 0.60, 0.28), "g_hi": Color(0.38, 0.78, 0.36), "g_dirt": Color(0.46, 0.30, 0.20),
+	 "g_dark": Color(0.36, 0.22, 0.15), "tuft": Color(0.38, 0.78, 0.36), "decor": 6, "cloud": Color(1.00, 1.00, 1.00, 0.85), "obstacles": ["jaguar", "anaconda", "frog", "croc"]},
+	{"name": "China Antiga", "sky_top": Color("4fa3e0"), "sky_bot": Color("ffe9c0"), "far": Color(0.80, 0.72, 0.80), "mid": Color(0.56, 0.74, 0.56),
+	 "tree": 7, "tree_col": Color(0.56, 0.74, 0.56), "g_top": Color(0.80, 0.74, 0.68), "g_hi": Color(0.93, 0.88, 0.80), "g_dirt": Color(0.62, 0.46, 0.42),
+	 "g_dark": Color(0.50, 0.36, 0.34), "tuft": Color(0.93, 0.88, 0.80), "decor": 7, "cloud": Color(1.00, 0.93, 0.88, 0.90), "obstacles": ["panda", "bao", "lion", "lantern"]},
+	{"name": "Reino Mágico", "sky_top": Color("3f74ec"), "sky_bot": Color("ffd9f2"), "far": Color(0.80, 0.74, 1.00), "mid": Color(0.70, 0.66, 0.96),
+	 "tree": 8, "tree_col": Color(0.70, 0.66, 0.96), "g_top": Color(0.74, 0.58, 0.94), "g_hi": Color(0.90, 0.78, 1.00), "g_dirt": Color(0.52, 0.38, 0.72),
+	 "g_dark": Color(0.42, 0.30, 0.60), "tuft": Color(0.90, 0.78, 1.00), "decor": 8, "cloud": Color(1.00, 0.93, 1.00, 0.95), "obstacles": ["hat", "pumpkin", "teacup", "lamp"]},
+	{"name": "França Encantada", "sky_top": Color("5d6fd0"), "sky_bot": Color("ffd3b8"), "far": Color(0.74, 0.68, 0.84), "mid": Color(0.44, 0.62, 0.50),
+	 "tree": 9, "tree_col": Color(0.44, 0.62, 0.50), "g_top": Color(0.66, 0.62, 0.70), "g_hi": Color(0.82, 0.78, 0.86), "g_dirt": Color(0.46, 0.42, 0.54),
+	 "g_dark": Color(0.36, 0.32, 0.44), "tuft": Color(0.82, 0.78, 0.86), "decor": 9, "cloud": Color(1.00, 0.90, 0.88, 0.90), "obstacles": ["clock", "candle", "teapot", "rose"]}
 ]
 
 
