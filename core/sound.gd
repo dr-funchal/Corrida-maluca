@@ -6,9 +6,10 @@ const RATE := 22050            # taxa das musicas pre-geradas (audio/musica_N.wa
 const SFX_RATE := 16000        # taxa dos efeitos sintetizados
 const MUSIC_DB := -12.0
 ## ganho por faixa (dB): 0 Campo, 1 Deserto, 2 Neve, 3 Doces, 4 Espaco, 5 Superpoder,
-##   6 Restaurante, 7 Amazonia, 8 China Antiga, 9 Reino Magico, 10 Franca Encantada
-const MUSIC_GAIN := [0.0, 2.0, 4.5, 3.0, 3.5, 0.0, 2.0, 2.5, 3.0, 3.5, 2.5]
+##   6 Restaurante, 7 Amazonia, 8 China Antiga, 9 Reino Magico, 10 Franca Encantada, 11 Final
+const MUSIC_GAIN := [0.0, 2.0, 4.5, 3.0, 3.5, 0.0, 2.0, 2.5, 3.0, 3.5, 2.5, 2.5]
 const SUPER_TRACK := 5
+const ENDING_TRACK := 11
 const Players = preload("res://data/players.gd")
 
 var music_on := true
@@ -24,7 +25,7 @@ var _next := 0
 var _music: AudioStreamPlayer
 var _tracks: Array = []
 var _cur := -1
-var _pos := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+var _pos := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var _tw: Tween
 var _biome := 0
 var _star := false
@@ -178,6 +179,20 @@ func say(key: String, player: int = -1, force: bool = false) -> void:
 	_duck(st.get_length() + 0.25)
 
 
+## Fala na hora (menus): corta a fala anterior. Sem o arquivo voz/<nome>.wav, fica calado.
+func say_now(fname: String) -> void:
+	_voice.stop()
+	var path := "res://voz/%s.wav" % fname
+	if not voice_on or fname == "" or not ResourceLoader.exists(path):
+		return
+	if not _voice_cache.has(fname):
+		_voice_cache[fname] = load(path)
+	_last_say = Time.get_ticks_msec() / 1000.0
+	_voice.stream = _voice_cache[fname]
+	_voice.play()
+	_duck(_voice.stream.get_length() + 0.25)
+
+
 func _duck(secs: float) -> void:
 	if _duck_tw != null:
 		_duck_tw.kill()
@@ -222,6 +237,10 @@ func play(n: String) -> void:
 	_next = (_next + 1) % _players.size()
 	p.stream = sfx[n]
 	p.play()
+
+
+func back_to_world_music() -> void:
+	music(_biome)
 
 
 ## Troca a musica com uma transicao suave. Cada faixa lembra onde parou.

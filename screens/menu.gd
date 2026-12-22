@@ -55,7 +55,7 @@ func setup() -> void:
 		var al := UiKit.label("Maçãs: 0", 26 if compact else 30, Color(1, 0.72, 0.72), Vector2(cx - _cw / 2.0, 592.0), Vector2(_cw, 40))
 		add_child(al)
 		_apples.append(al)
-	add_child(UiKit.label("Setas: escolher    A: jogar    B: placar    Menu: mais opções    Voltar: sair", 28, Color.WHITE, Vector2(0, 656), Vector2(W, 50)))
+	add_child(UiKit.hints([["dpad", "Escolher"], ["ok", "Jogar"], ["menu", "Mais opções"], ["back", "Sair"]], 658))
 	visible = false
 
 

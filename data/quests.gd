@@ -1,19 +1,19 @@
 extends RefCounted
 ## Desafios do dia. Um por dia (muda com a data), igual para todos. 'stat' = estatistica da corrida (ver Progress).
-## {n} no texto vira a meta.
+## icon = figura em icones/; a fala de cada um e voz/op_desafio_N.wav. {n} no texto vira a meta.
 
 const REWARD := 40   # macas ao cumprir
 
 const LIST := [
-	{"text": "Pegue {n} maçãs numa corrida", "stat": "apples", "goal": 30},
-	{"text": "Chegue à fase {n}", "stat": "phase", "goal": 3},
-	{"text": "Pegue {n} estrelas", "stat": "stars", "goal": 2},
-	{"text": "Faça combo x{n}", "stat": "max_combo", "goal": 3},
-	{"text": "Destrua {n} obstáculos com o superpoder", "stat": "smashes", "goal": 4},
-	{"text": "Pule {n} vezes", "stat": "jumps", "goal": 40},
-	{"text": "Chegue à fase {n} sem bater", "stat": "clean_phase", "goal": 2},
-	{"text": "Pegue {n} corações e escudos", "stat": "helpers", "goal": 3},
-	{"text": "Derrote {n} chefe", "stat": "bosses", "goal": 1},
+	{"text": "Pegue {n} maçãs numa corrida", "stat": "apples", "goal": 30, "icon": "apple"},
+	{"text": "Chegue à fase {n}", "stat": "phase", "goal": 3, "icon": "flag"},
+	{"text": "Pegue {n} estrelas", "stat": "stars", "goal": 2, "icon": "star"},
+	{"text": "Faça combo x{n}", "stat": "max_combo", "goal": 3, "icon": "flame"},
+	{"text": "Destrua {n} obstáculos com o superpoder", "stat": "smashes", "goal": 4, "icon": "bolt"},
+	{"text": "Pule {n} vezes", "stat": "jumps", "goal": 40, "icon": "rocket"},
+	{"text": "Chegue à fase {n} sem bater", "stat": "clean_phase", "goal": 2, "icon": "shield"},
+	{"text": "Pegue {n} corações e escudos", "stat": "helpers", "goal": 3, "icon": "heart"},
+	{"text": "Derrote {n} chefe", "stat": "bosses", "goal": 1, "icon": "crown"},
 ]
 
 

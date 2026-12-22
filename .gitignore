@@ -24,6 +24,11 @@ data/players.gd.uid
 voz/start_*
 voz/record_*
 voz/over_*
+voz/nome_*
+# falas do menu com a voz do macOS: gere com tools/gerar_vozes_menu.sh
+voz/op_*
+voz/loja_*
+voz/fig_*
 voz-amostras/
 voz-macos-backup/
 versao-anterior/

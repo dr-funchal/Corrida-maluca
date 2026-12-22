@@ -1,0 +1,71 @@
+#!/bin/bash
+# Falas dos menus (para quem ainda nao le), com a voz "Luciana" do macOS: offline e gratuita.
+# Uso: tools/gerar_vozes_menu.sh   (depois rode o Godot com --import)
+# As falas com nomes (voz/nome_*) saem de data/players.gd e nao vao para o repositorio.
+set -e
+cd "$(dirname "$0")/.."
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+fala() {
+  say -v Luciana -r 185 -o "$TMP/$1.aiff" "$2"
+  afconvert -f WAVE -d LEI16@22050 -c 1 "$TMP/$1.aiff" "voz/$1.wav"
+}
+while IFS='|' read -r arq txt; do
+  [ -n "$arq" ] && fala "$arq" "$txt"
+done <<'FALAS'
+op_treino|Treino! Aqui bater não machuca!
+op_revezar|Todos juntos! Cada um corre uma vez!
+op_infinita|Corrida sem fim!
+op_trancada|Está trancada! Vença os quatro chefões para abrir!
+op_demo|Assistir! O jogo joga sozinho!
+op_roupa|Roupas! Troque suas maçãs por fantasias!
+op_album|Figurinhas!
+op_placar|Placar! Quem está na frente?
+op_som0|Som! Música e voz!
+op_som2|Som! Só voz!
+op_sair|Sair!
+op_quer_sair|Quer mesmo sair?
+op_ficar|Continuar!
+op_comecar|Começar!
+op_dois|Escolha pelo menos dois jogadores!
+op_desafio_0|Desafio do dia! Pegue trinta maçãs!
+op_desafio_1|Desafio do dia! Chegue à fase três!
+op_desafio_2|Desafio do dia! Pegue duas estrelas!
+op_desafio_3|Desafio do dia! Pegue muitas maçãs seguidas, até o combo três!
+op_desafio_4|Desafio do dia! Quebre quatro obstáculos com o superpoder!
+op_desafio_5|Desafio do dia! Pule quarenta vezes!
+op_desafio_6|Desafio do dia! Chegue à fase dois sem bater!
+op_desafio_7|Desafio do dia! Pegue três corações ou escudos!
+op_desafio_8|Desafio do dia! Derrote um chefão!
+loja_party|Chapéu de festa!
+loja_crown|Coroa!
+loja_wizard|Chapéu de mago!
+loja_glasses|Óculos escuros!
+loja_cape|Capa de super-herói!
+loja_toto|Totó, o cachorrinho!
+loja_orion|Órion, o leopardo!
+loja_comprou|Oba! Agora é seu!
+loja_faltam|Ainda faltam maçãs! Corra para juntar mais!
+fig_first_star|Pegue uma estrela!
+fig_apples_50|Junte cinquenta maçãs!
+fig_apples_500|Junte quinhentas maçãs!
+fig_phase_2|Chegue ao deserto!
+fig_phase_3|Chegue à neve!
+fig_phase_4|Chegue aos doces!
+fig_phase_5|Chegue ao espaço!
+fig_cycle_2|Complete as cinco primeiras fases!
+fig_combo_4|Pegue muitas maçãs seguidas, até o combo quatro!
+fig_shield_save|Seja salvo pelo escudo!
+fig_smash_5|Quebre cinco obstáculos com o superpoder!
+fig_runs_10|Corra dez vezes!
+fig_boss_1|Derrote um chefão!
+fig_boss_5|Derrote cinco chefões!
+fig_daily_1|Complete o desafio do dia!
+fig_mount_1|Corra montado no Órion!
+fig_record_1|Bata o seu recorde!
+fig_shop_1|Compre uma fantasia!
+fig_world_1|Termine um mundo da aventura!
+fig_stars_20|Junte vinte estrelas das missões!
+fig_champion|Vença os quatro chefões e termine o jogo!
+FALAS
+sed -n 's/.*"name": "\([^"]*\)", "prefix": "\([^"]*\)".*/\2|\1/p' data/players.gd | while IFS='|' read -r p n; do fala "nome_$p" "$n!"; done

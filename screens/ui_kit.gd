@@ -41,3 +41,45 @@ static func fit(l: Label, txt: String, size: int, width: float) -> void:
 	l.add_theme_constant_override("outline_size", maxi(4, s / 8))
 	l.text = txt
 	l.size.x = width
+
+
+## Icone 3D de icones/<nome>.png encaixado num quadrado de lado d, centrado em 'center'.
+static func icon(id: String, center: Vector2, d: float) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = load("res://icones/%s.png" % id)
+	s.position = center
+	s.scale = Vector2.ONE * d / 256.0
+	return s
+
+
+## Rodape com desenhos dos botoes do controle: [["dpad", "Escolher"], ["ok", "Jogar"], ["menu", ...], ["back", ...]]
+static func hints(list: Array, y: float) -> Node2D:
+	const ShapeK = preload("res://shape.gd")
+	var root := Node2D.new()
+	var x := 0.0
+	for h in list:
+		var id: String = h[0]
+		if id == "dpad":
+			root.add_child(icon("dpad", Vector2(x + 20, y + 20), 48))
+		else:
+			var s := ShapeK.new()
+			s.position = Vector2(x + 20, y + 20)
+			s.painter = func(c: CanvasItem) -> void:
+				c.draw_circle(Vector2.ZERO, 20.0, Color(0.25, 0.70, 0.36) if id == "ok" else Color(0.23, 0.20, 0.36))
+				c.draw_arc(Vector2.ZERO, 19.0, 0, TAU, 32, Color.WHITE, 3.0, true)
+				if id == "menu":
+					for k in 3:
+						c.draw_line(Vector2(-9, -7 + k * 7), Vector2(9, -7 + k * 7), Color.WHITE, 3.0)
+				elif id == "back":
+					c.draw_arc(Vector2(1, 1), 8.0, -PI / 2.0, PI / 2.0, 14, Color.WHITE, 3.5, true)
+					c.draw_line(Vector2(-6, -7), Vector2(1, -7), Color.WHITE, 3.5)
+					c.draw_line(Vector2(-6, 9), Vector2(1, 9), Color.WHITE, 3.5)
+					c.draw_colored_polygon(PackedVector2Array([Vector2(-12, -7), Vector2(-4, -14), Vector2(-4, 0)]), Color.WHITE)
+			root.add_child(s)
+			if id == "ok":
+				root.add_child(label("OK", 18, Color.WHITE, Vector2(x, y + 7), Vector2(40, 26)))
+		var l := label(h[1], 24, Color.WHITE, Vector2(x + 48, y + 2), Vector2(10, 36), HORIZONTAL_ALIGNMENT_LEFT)
+		root.add_child(l)
+		x += 48.0 + l.get_theme_default_font().get_string_size(h[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 40.0
+	root.position.x = (1280.0 - (x - 40.0)) / 2.0
+	return root

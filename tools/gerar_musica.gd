@@ -1,7 +1,7 @@
 extends SceneTree
 ## Ferramenta (so para o desenvolvimento): compoe as musicas do jogo e salva em audio/musica_N.wav
 ##   0 Campo   1 Deserto   2 Neve   3 Doces   4 Espaco   5 Superpoder
-##   6 Restaurante   7 Amazonia   8 China Antiga   9 Reino Magico   10 Franca Encantada
+##   6 Restaurante   7 Amazonia   8 China Antiga   9 Reino Magico   10 Franca Encantada   11 Final
 ## Para gerar so algumas: acrescente os numeros no fim, ex.: ... gerar_musica.gd -- 6 7
 ## Uso: godot --headless --path . --script tools/gerar_musica.gd
 
@@ -10,7 +10,7 @@ var _rng := 987654321
 
 
 func _init() -> void:
-	var names := ["Campo", "Deserto", "Neve", "Doces", "Espaço", "Superpoder", "Restaurante", "Amazônia", "China Antiga", "Reino Mágico", "França Encantada"]
+	var names := ["Campo", "Deserto", "Neve", "Doces", "Espaço", "Superpoder", "Restaurante", "Amazônia", "China Antiga", "Reino Mágico", "França Encantada", "Final"]
 	var only := OS.get_cmdline_user_args()
 	for i in names.size():
 		if not only.is_empty() and not str(i) in only:
@@ -316,6 +316,20 @@ func _spec(i: int) -> Dictionary:
 				"pad": 0.045, "lp": 0.5,
 				"drums": {"kick": [0, 8], "kick2": [0, 8, 14], "snare": [4, 12], "fill": [12, 14, 15], "hat": [2, 6, 10, 14], "open": [],
 					"kick_vol": 0.36, "snare_vol": 0.12, "hat_vol": 0.09, "crash": 0.1},
+			}
+		11:  # FINAL: hino de vitoria, sinos e baixo marchando
+			return {
+				"bpm": 116, "root": 60, "scale": [0, 2, 4, 5, 7, 9, 11], "lift": 12,
+				"lead": [[5, 5, 5, 8, 0, 7, 8, 9], [10, 0, 9, 8, 0, 5, 0, 0], [6, 6, 6, 8, 0, 7, 6, 8], [9, 0, 8, 7, 0, 5, 0, 0],
+					[8, 8, 8, 10, 0, 9, 10, 12], [11, 0, 10, 9, 0, 8, 0, 0], [6, 0, 8, 10, 9, 0, 7, 9], [8, 0, 0, 5, 8, 0, 0, 0]],
+				"chords": [[48, [64, 67, 72, 76]], [45, [64, 69, 72, 76]], [41, [65, 69, 72, 77]], [43, [62, 67, 71, 74]],
+					[48, [64, 67, 72, 76]], [40, [64, 67, 71, 76]], [41, [65, 69, 72, 77]], [48, [64, 67, 72, 76]]],
+				"lead_type": 0, "lead_vol": 0.17, "lead_len": 2.2, "vib": 0.010,
+				"bass_type": 5, "bass_vol": 0.30, "bass_pat": [0, 0, 7, 0, 0, 7, 12, 7],
+				"arp_type": 1, "arp_vol": 0.06, "arp_len": 3.0, "arp_step": 1, "arp_shift": 12, "arp_seq": [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 2, 1, 0, 1, 2, 3],
+				"pad": 0.05, "lp": 0.55,
+				"drums": {"kick": [0, 8], "kick2": [0, 6, 8, 14], "snare": [4, 12], "fill": [4, 8, 10, 12, 13, 14, 15], "hat": [2, 6, 10, 14], "open": [],
+					"kick_vol": 0.45, "snare_vol": 0.2, "hat_vol": 0.09, "crash": 0.16},
 			}
 		10:  # FRANCA ENCANTADA: baile menor com jeito de acordeao
 			return {

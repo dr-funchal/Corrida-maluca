@@ -6,6 +6,7 @@ const Players = preload("res://data/players.gd")
 const UiKit = preload("res://screens/ui_kit.gd")
 const ShapeS = preload("res://shape.gd")
 const Art = preload("res://art.gd")
+const Costumes = preload("res://data/costumes.gd")
 const MOUNT_N := 8   # quadros de corrida montado (montaria/<prefixo>_m0..m7.png)
 
 const POSES := ["stand", "duck", "jump", "slide"]
@@ -21,6 +22,9 @@ void fragment() {
 	COLOR.a *= 1.0 - smoothstep(radius - 1.5, radius, dd);
 }
 """
+
+## chapeu -> [tamanho, altura do centro] em relacao ao topo da cabeca
+const HATS := {"party": [84.0, -25.0], "crown": [78.0, -18.0], "wizard": [104.0, -31.0]}
 
 static var _photos: Array = []
 static var _poses: Array = []
@@ -150,7 +154,8 @@ static func head_anchor(i: int, key: String) -> Vector2:
 
 
 ## Cria os nos das fantasias equipadas (cabeca, rosto, costas) do jogador 'i' no heroi 'h'.
-static func apply_costumes(h: Dictionary, i: int) -> void:
+## try_on: fantasia so para experimentar no espelho do guarda-roupa (mesmo sem ter comprado).
+static func apply_costumes(h: Dictionary, i: int, try_on: String = "") -> void:
 	if h.has("costumes"):
 		for k in h["costumes"]:
 			h["costumes"][k].queue_free()
@@ -158,10 +163,19 @@ static func apply_costumes(h: Dictionary, i: int) -> void:
 	var root: Node2D = h["root"]
 	for slot in ["back", "head", "face"]:
 		var id: String = Save.equipped(i, slot)
-		if id == "" or not Save.owns(i, id):
+		if try_on != "" and Costumes.item(try_on)["slot"] == slot:
+			id = try_on
+		elif id == "" or not Save.owns(i, id):
 			continue
-		var n: Node2D = ShapeS.new()
-		n.painter = func(c: CanvasItem) -> void: Art.costume(c, id)
+		var n: Node2D
+		if HATS.has(id):
+			n = Node2D.new()   # chapeus: a mesma figura 3D da loja
+			var hat := UiKit.icon(id, Vector2(0, HATS[id][1]), HATS[id][0])
+			hat.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			n.add_child(hat)
+		else:
+			n = ShapeS.new()
+			n.painter = func(c: CanvasItem) -> void: Art.costume(c, id)
 		root.add_child(n)
 		if slot == "back":
 			root.move_child(n, 0)

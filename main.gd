@@ -18,7 +18,7 @@ const Hud = preload("res://screens/hud.gd")
 const Menu = preload("res://screens/menu.gd")
 const Board = preload("res://screens/board.gd")
 const GameOver = preload("res://screens/gameover.gd")
-const ListMenu = preload("res://screens/list_menu.gd")
+const CardGrid = preload("res://screens/card_grid.gd")
 const Wardrobe = preload("res://screens/wardrobe.gd")
 const Album = preload("res://screens/album.gd")
 const InfoPanel = preload("res://screens/info_panel.gd")
@@ -114,12 +114,13 @@ var hud: Hud
 var menu: Menu
 var board: Board
 var over: GameOver
-var extras: ListMenu
-var relay_setup: ListMenu
+var extras: CardGrid
+var relay_setup: CardGrid
 var wardrobe
 var album: Album
 var info: InfoPanel
 var confirm: Confirm
+var board_from_extras := false
 var confirm_quit := false     # true = fechar o jogo; false = sair da corrida
 var active_screen
 var toast_label: Label
@@ -211,6 +212,10 @@ func _ready() -> void:
 			Save.data["players"][0]["history"] = [[120, "2020-01-01", 1], [340, "2020-01-01", 2], [210, "2020-01-02", 1], [560, "2020-01-03", 3], [430, "2020-01-03", 2], [90, td, 1], [300, td, 2]]
 			Save.data["players"][1]["history"] = [[80, "2020-01-01", 1], [150, "2020-01-02", 1], [620, "2020-01-03", 3], [330, "2020-01-03", 2], [410, td, 2]]
 			_open_board()
+			if "--page2" in args:
+				board._show(1)
+		elif "--screen=confirm" in args:
+			_ask_exit(true)
 		elif "--relay-test" in args:
 			relay = [0, 1, 2]
 			relay_scores = [1200, 900, 1500]
@@ -229,7 +234,7 @@ func _ready() -> void:
 		elif "--screen=relay" in args:
 			menu.sel = sel
 			_open_screen(relay_setup)
-			relay_setup.open("Revezamento", "OK marca quem joga. Cada um corre uma vez e soma.", _relay_items(), 0)
+			relay_setup.open("Quem vai jogar?", _relay_items(), 0)
 		else:
 			var first := 0
 			for a in args:
@@ -389,13 +394,17 @@ func _build_ui() -> void:
 	ui.add_child(board)
 	board.setup()
 	menu.extras_requested.connect(_open_extras)
-	extras = ListMenu.new()
+	extras = CardGrid.new()
 	ui.add_child(extras)
 	extras.setup()
 	extras.chosen.connect(_on_extras_chosen)
 	extras.closed.connect(_show_menu)
-	relay_setup = ListMenu.new()
+	relay_setup = CardGrid.new()
 	ui.add_child(relay_setup)
+	relay_setup.cols = Players.count() + 1
+	relay_setup.gap = 18.0
+	relay_setup.card = Vector2(minf(222.0, (1180.0 - 18.0 * float(Players.count())) / float(Players.count() + 1)), 300)
+	relay_setup.origin = Vector2(640.0 - (relay_setup.card.x * float(Players.count() + 1) + 18.0 * float(Players.count())) / 2.0, 206)
 	relay_setup.setup()
 	relay_setup.chosen.connect(_on_relay_chosen)
 	relay_setup.closed.connect(_open_extras)
@@ -484,6 +493,7 @@ func _show_menu() -> void:
 	phase = 0
 	world.set_biome(0)
 	menu.open()
+	extras.sel = 0
 	board.close()
 	for sc in [extras, relay_setup, wardrobe, album, info, map, ending]:
 		sc.close()
@@ -612,6 +622,9 @@ func _go_back() -> void:
 	if state == State.MENU:
 		_ask_exit(true)
 		return
+	if state == State.BOARD and board_from_extras:
+		_open_extras()
+		return
 	if (state == State.PLAY and not demo) or state == State.CLEAR or (state == State.SCREEN and active_screen == map and map.travelling):
 		_ask_exit(false)
 		return
@@ -723,22 +736,26 @@ func _open_screen(sc) -> void:
 func _open_extras() -> void:
 	for sc in [relay_setup, wardrobe, album, info]:
 		sc.close()
-	var keep: int = extras.sel if extras.visible else 0
 	_open_screen(extras)
 	var p := menu.sel
-	var done := Progress.quest_done_today(p)
-	extras.open("Mais opções: %s" % Players.name_of(p), "Desafio de hoje: %s%s" % [Quests.today_text(), "  (feito)" if done else ""], [
-		{"id": "practice", "text": "Treino (sem bater, sem pontos)"},
-		{"id": "daily", "text": "Desafio do dia%s" % ("  [feito]" if done else "")},
-		{"id": "relay", "text": "Revezamento (todos jogam e somam)"},
-		{"id": "endless", "text": "Corrida infinita%s" % ("" if Save.wins(p) > 0 else "  (vença a aventura para liberar)")},
-		{"id": "wardrobe", "text": "Guarda-roupa  (maçãs: %d)" % Save.apples(p)},
-		{"id": "album", "text": "Figurinhas"},
-		{"id": "board", "text": "Placar"},
-		{"id": "music", "text": "Som: %s" % Sound.sound_mode_label()},
-		{"id": "demo", "text": "Demonstração (piloto automático)"},
-		{"id": "quit", "text": "Sair do jogo"},
-	], keep)
+	var quest := Quests.today()
+	const PLAY := Color(0.24, 0.66, 0.42)
+	const MINE := Color(0.88, 0.40, 0.62)
+	const TOOLS := Color(0.30, 0.50, 0.90)
+	extras.open("O que vamos fazer?", [
+		{"id": "practice", "icon": "treino", "text": "Treino", "col": PLAY, "say": "op_treino", "desc": "Treino: bater não machuca e não vale pontos"},
+		{"id": "daily", "icon": "desafio", "text": "Desafio", "col": PLAY, "say": "op_desafio_%d" % Quests.today_index(), "check": Progress.quest_done_today(p),
+			"extra": [quest["icon"], quest["goal"]], "desc": "Desafio do dia: %s" % Quests.today_text()},
+		{"id": "relay", "icon": "revezar", "text": "Todos juntos", "col": PLAY, "say": "op_revezar", "desc": "Revezamento: cada um corre uma vez e os pontos se somam"},
+		{"id": "endless", "icon": "infinita", "text": "Sem fim", "col": PLAY, "say": "op_infinita", "lock": Save.wins(p) <= 0,
+			"desc": "Corrida infinita: até onde você chega?" if Save.wins(p) > 0 else "Corrida infinita: vença a aventura para abrir"},
+		{"id": "demo", "icon": "demo", "text": "Assistir", "col": TOOLS, "say": "op_demo", "desc": "Assistir: o jogo joga sozinho"},
+		{"id": "wardrobe", "icon": "roupa", "text": "Roupas", "col": MINE, "say": "op_roupa", "extra": ["apple", Save.apples(p)], "desc": "Guarda-roupa: troque suas maçãs por fantasias"},
+		{"id": "album", "icon": "album", "text": "Figurinhas", "col": MINE, "say": "op_album", "desc": "Figurinhas: veja quais você já ganhou"},
+		{"id": "board", "icon": "placar", "text": "Placar", "col": MINE, "say": "op_placar", "desc": "Placar: quem está na frente?"},
+		{"id": "music", "icon": "som%d" % Sound.sound_mode(), "text": "Som", "col": TOOLS, "say": "op_som%d" % Sound.sound_mode(), "desc": "Som: %s" % Sound.sound_mode_label()},
+		{"id": "quit", "icon": "sair", "text": "Sair", "col": Color(0.80, 0.28, 0.34), "say": "op_sair", "desc": "Fechar o jogo"},
+	], extras.sel, p)
 
 
 func _on_extras_chosen(id: String) -> void:
@@ -746,7 +763,7 @@ func _on_extras_chosen(id: String) -> void:
 	match id:
 		"endless":
 			if Save.wins(sel) <= 0:
-				extras.show_message("Vença os 3 chefões da aventura para liberar!")
+				extras.show_message("Vença os 4 chefões da aventura para abrir!", "op_trancada")
 				Sound.play("hit")
 				return
 			extras.close()
@@ -770,6 +787,7 @@ func _on_extras_chosen(id: String) -> void:
 		"board":
 			extras.close()
 			_open_board()
+			board_from_extras = true
 		"music":
 			Sound.cycle_sound_mode()
 			_open_extras()
@@ -782,16 +800,19 @@ func _on_extras_chosen(id: String) -> void:
 
 func _relay_items() -> Array:
 	var out: Array = []
+	var n := 0
 	for i in Players.count():
-		out.append({"id": "p%d" % i, "text": "%s  %s" % ["[x]" if relay_pick[i] else "[   ]", Players.name_of(i)]})
-	out.append({"id": "go", "text": "Começar o revezamento"})
+		n += 1 if relay_pick[i] else 0
+		out.append({"id": "p%d" % i, "photo": i, "text": Players.name_of(i), "col": Players.color_of(i), "check": relay_pick[i], "off": not relay_pick[i],
+			"say": "nome_%s" % Players.LIST[i]["prefix"], "desc": "%s vai jogar" % Players.name_of(i) if relay_pick[i] else "%s não vai jogar" % Players.name_of(i)})
+	out.append({"id": "go", "icon": "jogar", "text": "Começar", "col": Color(0.16, 0.50, 0.36), "off": n < 2, "say": "op_comecar", "desc": "Cada um corre uma vez e os pontos se somam"})
 	return out
 
 
 func _open_relay_setup() -> void:
 	extras.close()
 	active_screen = relay_setup
-	relay_setup.open("Revezamento", "OK marca quem joga. Cada um corre uma vez e soma.", _relay_items(), 0)
+	relay_setup.open("Quem vai jogar?", _relay_items(), 0)
 
 
 func _on_relay_chosen(id: String) -> void:
@@ -801,7 +822,7 @@ func _on_relay_chosen(id: String) -> void:
 			if relay_pick[i]:
 				picks.append(i)
 		if picks.size() < 2:
-			relay_setup.show_message("Escolha pelo menos 2 jogadores")
+			relay_setup.show_message("Escolha pelo menos 2 jogadores", "op_dois")
 			Sound.play("hit")
 			return
 		relay = picks
@@ -815,8 +836,8 @@ func _on_relay_chosen(id: String) -> void:
 		return
 	var idx := int(id.substr(1))
 	relay_pick[idx] = not relay_pick[idx]
-	relay_setup.items = _relay_items()
-	relay_setup.refresh()
+	Sound.play("shield" if relay_pick[idx] else "blip")
+	relay_setup.open("Quem vai jogar?", _relay_items(), idx)
 
 
 func _relay_next() -> void:
@@ -830,23 +851,20 @@ func _relay_next() -> void:
 
 func _relay_finish() -> void:
 	var total := 0
-	var lines: Array = []
+	var team: Array = []
 	for k in relay.size():
 		total += int(relay_scores[k])
-	lines.append("Equipe: %d pontos" % total)
-	for k in relay.size():
-		lines.append("%s: %d" % [Players.name_of(relay[k]), int(relay_scores[k])])
+		team.append({"player": relay[k], "score": int(relay_scores[k])})
 	var rec := total > int(Save.data["relay_best"])
 	if rec and Save.enabled:
 		Save.data["relay_best"] = total
 		Save.save()
-	lines.append("Novo recorde da equipe!" if rec else "Recorde da equipe: %d" % int(Save.data["relay_best"]))
 	over.visible = false
 	hud.visible = false
 	pet.stop()
 	state = State.SCREEN
 	active_screen = info
-	info.open("Revezamento", lines)
+	info.open_team(team, total, int(Save.data["relay_best"]), rec)
 	Events.run_ended.emit({"player": relay[0], "score": total, "phase": 0, "new_record": rec})
 
 
@@ -1100,13 +1118,17 @@ func _on_sticker(id: String, player: int) -> void:
 
 func _open_board() -> void:
 	state = State.BOARD
+	board_from_extras = false
 	menu.close()
 	board.open()
 
 
 func _update_board() -> void:
-	if board.update():
-		_show_menu()
+	if board.update(get_process_delta_time()):
+		if board_from_extras:
+			_open_extras()
+		else:
+			_show_menu()
 
 
 func _update_over(delta: float) -> void:

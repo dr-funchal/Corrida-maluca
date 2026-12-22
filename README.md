@@ -6,6 +6,9 @@ and voices are in Brazilian Portuguese.
 
 ## Features
 
+- **Menus for kids who can't read yet:** big picture cards with 3D icons, and
+  the game speaks each option aloud (run `tools/gerar_vozes_menu.sh` on a Mac to
+  record those lines).
 - **An adventure with an ending:** 20 levels across 4 worlds, with a map and
   finish lines. Winning unlocks endless mode.
 - **Two actions only:** jump and duck.
