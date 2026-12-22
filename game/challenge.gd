@@ -315,7 +315,7 @@ func hero_move() -> Dictionary:
 		var goal := Vector2(boss_pos.x - HERO_X - 130.0, -150.0)
 		if _done_t < DASH_HIT:
 			var u := (_done_t - DASH_AT) / (DASH_HIT - DASH_AT)
-			return {"off": goal * u + Vector2(0, -170.0 * sin(u * PI)), "rot": u * TAU * 2.0, "pose": "poder"}
+			return {"off": goal * u + Vector2(0, -170.0 * sin(u * PI)), "rot": minf(u / 0.6, 1.0) * TAU, "pose": "jump" if u < 0.5 else "poder"}
 		var v := (_done_t - DASH_HIT) / (DASH_END - DASH_HIT)
 		return {"off": goal * (1.0 - v) + Vector2(0, -190.0 * sin(v * PI)), "rot": -v * TAU, "pose": "jump"}
 	if _act == 0:

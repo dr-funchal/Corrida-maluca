@@ -1172,7 +1172,7 @@ func _hero_center() -> Vector2:
 
 func _hero_rect() -> Rect2:
 	var k: float = cfg.hit_scale
-	var h := (108.0 if ducking else 150.0) - (1.0 - k) * 36.0
+	var h := ((96.0 if mounted else 108.0) if ducking else 150.0) - (1.0 - k) * 36.0
 	var bottom := GROUND_Y + hero_y
 	var w := (84.0 if mounted else 56.0) * k
 	return Rect2(HERO_X - w / 2.0, bottom - h, w, h)
@@ -1238,6 +1238,10 @@ func _update_play(delta: float) -> void:
 		ducking = false
 		Events.hero_jumped.emit()
 		_burst(Vector2(HERO_X - 10.0, GROUND_Y), Color(0.9, 0.8, 0.6), 5, 140.0)
+
+	# rasteira contra o chefao logo depois de um salto: desce rapido para acontecer no chao
+	if boss.active and not on_ground and challenge.hero_move().get("pose", "") == "baixo":
+		hero_vy = maxf(hero_vy, 2600.0)
 
 	# fisica do heroi
 	_hero_physics(delta)
@@ -1331,7 +1335,8 @@ func _animate_hero(delta: float, sp: float) -> void:
 		pose = "run%d" % (int(run_t * 0.9) % Avatars.RUN_N)
 	var act := challenge.hero_move() if boss.active else {}
 	if not act.is_empty():
-		pose = Avatars.move_pose(sel, act["pose"])
+		pose = act["pose"] if not mounted else {"cima": "jump", "baixo": "duck", "poder": "jump"}.get(act["pose"], act["pose"])
+		pose = Avatars.move_pose(sel, pose)
 	if mounted:
 		match pose:
 			"stand":
@@ -1351,6 +1356,9 @@ func _animate_hero(delta: float, sp: float) -> void:
 		var mid := Vector2(0, -85.0)
 		rt.rotation = act["rot"]
 		rt.position += act["off"] + mid - mid.rotated(act["rot"])
+	var lying := mounted and pose == "mduck"
+	if lying:
+		rt.position.y -= absf(sin(run_t * 0.9)) * 3.0   # rasteja
 	challenge.hero_pos = rt.position
 	world.shadow.position.x = HERO_X + (act["off"].x if not act.is_empty() else 0.0)
 	Avatars.tick_costumes(hero, t)
@@ -1366,7 +1374,7 @@ func _animate_hero(delta: float, sp: float) -> void:
 			shield_node.scale = Vector2(sc2, sc2)
 	# sombra
 	var lift := clampf(-hero_y / 220.0, 0.0, 1.0)
-	world.shadow.scale = Vector2(1.0 - 0.45 * lift, 1.0 - 0.45 * lift)
+	world.shadow.scale = Vector2((2.2 if lying else 1.0) - 0.45 * lift, 1.0 - 0.45 * lift)
 	world.shadow.modulate.a = 1.0 - 0.5 * lift
 	if aura_node != null and super_t > 0.0:
 		aura_node.visible = true

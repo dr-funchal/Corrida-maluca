@@ -64,6 +64,10 @@ static func _load_poses(i: int) -> Dictionary:
 		var mp := "res://montaria/%s_m%d.png" % [pre, m]
 		if ResourceLoader.exists(mp):
 			d["m%d" % m] = load(mp)
+	# deitado na montaria, para passar por baixo dos obstaculos
+	var dp := "res://montaria/%s_mduck.png" % pre
+	if ResourceLoader.exists(dp):
+		d["mduck"] = load(dp)
 	return d
 
 
@@ -116,13 +120,13 @@ static func set_pose(h: Dictionary, pose: String, i: int) -> void:
 	if h["pose"] == pose:
 		return
 	h["pose"] = pose
-	var key: String = MOUNT_ALIAS.get(pose, pose)
+	var key: String = pose if _poses[i].has(pose) else MOUNT_ALIAS.get(pose, pose)
 	var tex: Texture2D = _poses[i][key]
 	var spr: Sprite2D = h["spr"]
 	spr.texture = tex
 	# a origem do heroi fica no meio dos pes
 	spr.offset = Vector2(-tex.get_width() / 2.0, -tex.get_height() + 4.0)
-	var m := 0.85 if (pose == "duck" or pose == "mduck") else 1.0
+	var m := 0.85 if (pose == "duck" or (pose == "mduck" and key != "mduck")) else 1.0
 	spr.scale = Vector2(m, m)
 	_place_costumes(h, key, i, m)
 
@@ -139,12 +143,15 @@ static func head_anchor(i: int, key: String) -> Vector2:
 	var row := w
 	var hh := img.get_height()
 	var d := img.get_data()
-	if key == "jump":
+	var x0 := 0
+	if key == "mduck":
+		x0 = int(float(w) * 0.64)  # deitado: pula o cabelo voando e procura so a cabeca
+	if key == "jump" or key == "cima":
 		w = int(float(w) * 0.66)   # no pulo o ponto mais alto e o punho (a direita): procura so a cabeca
 	var top := 0
 	for y in hh:
 		var found := false
-		for x in w:
+		for x in range(x0, w):
 			if d[(y * row + x) * 4 + 3] > 128:
 				found = true
 				break
@@ -154,7 +161,7 @@ static func head_anchor(i: int, key: String) -> Vector2:
 	var sx := 0.0
 	var cnt := 0
 	for y in range(top, mini(top + 10, hh)):
-		for x in w:
+		for x in range(x0, w):
 			if d[(y * row + x) * 4 + 3] > 128:
 				sx += float(x)
 				cnt += 1
@@ -208,6 +215,8 @@ static func _place_costumes(h: Dictionary, key: String, i: int, m: float) -> voi
 		cs["face"].position = a + Vector2(0.0 if front else 16.0 + float(cs["face"].get_meta("side", 0.0)), 36.0 if front else 30.0) * k
 	if cs.has("back"):
 		cs["back"].position = a + Vector2(0 if front else -18, 72 if front else 56) * k
+		if key == "mduck":
+			cs["back"].position = a + Vector2(-110, 50)
 
 
 static func tick_costumes(h: Dictionary, t: float) -> void:
