@@ -8,6 +8,7 @@ signal ended
 const GROUND_Y := 596.0
 const HERO_X := 270.0
 const FAR := 0.62           # vantagem maxima
+const GATE := 1.12          # tamanho do arco
 const CAM := 190.0          # a camera recua para o monstro caber na tela
 
 var active := false
@@ -35,17 +36,20 @@ var _size := 1.0
 
 func setup(obs_root: Node2D, fx_root: Node2D, director) -> void:
 	_director = director
-	_gate = Sprite2D.new()
-	_gate.texture = load("res://cenarios/portao.png")
-	_gate.visible = false
-	obs_root.add_child(_gate)
+	# de tras para a frente: monstro, grade, arco (o heroi passa na frente de tudo)
 	_big = Sprite2D.new()
 	_big.visible = false
 	obs_root.add_child(_big)
 	_bars = Sprite2D.new()
 	_bars.texture = load("res://cenarios/grade.png")
+	_bars.scale = Vector2(1.02, 1.45)
 	_bars.visible = false
-	fx_root.add_child(_bars)
+	obs_root.add_child(_bars)
+	_gate = Sprite2D.new()
+	_gate.texture = load("res://cenarios/portao.png")
+	_gate.scale = Vector2(GATE, GATE)
+	_gate.visible = false
+	obs_root.add_child(_gate)
 
 
 ## frames: imagens do monstro (olhando para a esquerda se 'flip'); rolls: rola em vez de correr.
@@ -161,6 +165,6 @@ func _draw_all(delta: float, sp: float) -> void:
 		_big.position = Vector2(x, GROUND_Y + 14.0 - h * 0.5 - hop * 26.0)
 	if chasing and int(_step / PI) != int((_step - delta * (5.0 + sp / 160.0)) / PI):
 		Sound.play("land")
-	_gate.position = Vector2(_gate_x, GROUND_Y + 18.0 - 230.0)
-	_bars.position = Vector2(_gate_x, GROUND_Y + 14.0 - 160.0 - (1.0 - _drop * _drop) * 250.0)
+	_gate.position = Vector2(_gate_x, GROUND_Y + 16.0 - float(_gate.texture.get_height()) * GATE * 0.5)
+	_bars.position = Vector2(_gate_x, GROUND_Y + 12.0 - 126.0 - (1.0 - _drop * _drop) * 250.0)
 	_bars.modulate.a = 1.0 if _drop > 0.0 else 0.0

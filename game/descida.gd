@@ -20,6 +20,8 @@ const FAR := 15.0
 const LANE := 345.0
 const HALF := 560.0        # meia largura da pista
 
+## encaixe do heroi no assento: [escala do assento, altura do heroi]
+const SEAT := {"tras_treno": [0.85, 72.0], "tras_boia": [0.98, 66.0], "tras_nuvem": [0.90, 62.0]}
 const THEMES := {
 	"rio": {"name": "Descida do Rio!", "biome": 6, "back": "amazonia_longe", "ride": "tras_boia", "side": "lado_rio", "kind": 0,
 		"sky": [Color("36b3c9"), Color("e2fbd2")], "track": Color("2aa5d8"), "line": Color("8fe6ff"), "out": Color("3f9a48"), "edge": Color("e8c98a"),
@@ -219,8 +221,19 @@ func start(theme: String, player: int, ease: float, hard: float) -> void:
 		_mat.set_shader_parameter(k[0], _th[k[1]])
 	_mat.set_shader_parameter("kind", _th["kind"])
 	_mat.set_shader_parameter("lanes", float(_lanes.size()))
-	_body.texture = load("res://cenarios/piloto_%d.png" % (player % 4))
 	_ride.texture = load("res://cenarios/%s.png" % _th["ride"])
+	var seat: Array = SEAT[_th["ride"]]
+	_ride.scale = Vector2(seat[0], seat[0])
+	_ride.position.y = 12.0 - _ride.texture.get_height() * float(seat[0]) * 0.5
+	var own := "res://personagens/tras_%d.png" % (player % 4)
+	if ResourceLoader.exists(own):
+		_body.texture = load(own)
+		_body.scale = Vector2(0.70, 0.70)
+		_body.position.y = -float(seat[1]) - _body.texture.get_height() * 0.35
+	else:   # sem as artes da familia (copia do GitHub): piloto generico
+		_body.texture = load("res://cenarios/piloto_%d.png" % (player % 4))
+		_body.scale = Vector2.ONE
+		_body.position.y = -115.0
 	_photo = Avatars.photo(player, 84.0)
 	if _photo != null:
 		_photo.position = Vector2(60, 26)
@@ -258,7 +271,7 @@ func _add(kind: String, x: float, z: float, h: float = 0.0) -> void:
 			s.offset = Vector2(0, -s.texture.get_height() * 0.5)
 			_root.add_child(s)
 			n = s
-			sc = {"rampa": 1.05, "side": 2.2, "portao": 3.7, "raio": 1.5}[kind]
+			sc = {"rampa": 1.1, "side": 2.6, "portao": 3.0, "raio": 1.3}[kind]
 		_:
 			n = _shape(func(c: CanvasItem) -> void: Art.obstacle(c, kind))
 			sc = 2.3
@@ -349,7 +362,8 @@ func update(delta: float, auto: bool) -> void:
 		if _h <= 0.0:
 			_vh = 0.0
 			Sound.play("land")
-	_px = lerpf(_px, _lanes[lane], minf(1.0, 11.0 * delta))
+	# no fim, o heroi vai sozinho para o meio e passa por baixo do arco
+	_px = lerpf(_px, _lanes[lane] if _st == "run" else 0.0, minf(1.0, (11.0 if _st == "run" else 4.0) * delta))
 	if _st == "run":
 		_next -= _v * delta
 		if _next <= 0.0 and _t < _len:
@@ -431,7 +445,7 @@ func _place() -> void:
 		n.z_index = int(1500.0 - z * 80.0)
 		n.modulate.a = clampf((FAR + 0.5 - z) * 0.9, 0.0, 1.0)
 	var p := _screen(_px, ME, 0.0)
-	var lean := clampf((_lanes[lane] - _px) / LANE, -1.0, 1.0)
+	var lean := clampf((_lanes[lane] - _px) / LANE, -1.0, 1.0) if _st == "run" else 0.0
 	_shadow.position = p
 	_shadow.z_index = int(1500.0 - ME * 80.0) - 1
 	_shadow.scale = Vector2.ONE * (1.0 - clampf(_h / 700.0, 0.0, 0.5))

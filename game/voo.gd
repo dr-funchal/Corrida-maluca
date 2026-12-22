@@ -90,11 +90,12 @@ func _waypoint(sp: float, gap: float) -> void:
 		_way = clampf(before + (90.0 if before < -200.0 else -90.0), TOP + 20.0, LOW - 20.0)
 	var x := 1440.0
 	var cy := GROUND_Y - 80.0 + _way
-	var ring := _sprite("argola", _obs_root, 0.95)
-	var front := _sprite("argola", _fx_root, 0.95)     # a metade da frente passa por cima do heroi
+	var ring := _sprite("argola", _obs_root, 0.88)
+	var front := _sprite("argola", _fx_root, 0.88)     # a metade da frente passa por cima do heroi
 	front.region_enabled = true
-	front.region_rect = Rect2(0, 0, 65, 230)
-	front.offset = Vector2(-32.5, 0)
+	var ts := front.texture.get_size()
+	front.region_rect = Rect2(0, 0, ts.x * 0.5, ts.y)
+	front.offset = Vector2(-ts.x * 0.25, 0)
 	_things.append({"n": ring, "front": front, "x": x, "y0": cy, "amp": 0.0, "ph": 0.0, "ring": true, "done": false})
 	total += 1
 	_director._spawn_item(0, x, cy)
@@ -106,10 +107,10 @@ func _waypoint(sp: float, gap: float) -> void:
 	var up := _way < -205.0
 	var amp := 0.0 if _hard < 1.05 or _ease < 0.8 else 16.0
 	var ny := cy + (room + amp) * (1.0 if up else -1.0)
-	_things.append({"n": _sprite("raio", _obs_root, 0.9), "front": null, "x": x + randf_range(-40.0, 40.0), "y0": ny, "amp": amp, "ph": randf() * TAU, "ring": false, "done": false})
+	_things.append({"n": _sprite("raio", _obs_root, 0.70), "front": null, "x": x + randf_range(-40.0, 40.0), "y0": ny, "amp": amp, "ph": randf() * TAU, "ring": false, "done": false})
 	if _hard >= 1.1 and _ease >= 0.8 and randf() < 0.5:   # uma no meio do trecho, do lado de la do caminho
 		var my := GROUND_Y - 80.0 + (before + _way) * 0.5
-		_things.append({"n": _sprite("raio", _obs_root, 0.75), "front": null, "x": x + gap * 0.5, "y0": my + (1.0 if (before + _way) * 0.5 < -205.0 else -1.0) * (190.0 + absf(_way - before) * 0.5), "amp": 0.0, "ph": 0.0, "ring": false, "done": false})
+		_things.append({"n": _sprite("raio", _obs_root, 0.62), "front": null, "x": x + gap * 0.5, "y0": my + (1.0 if (before + _way) * 0.5 < -205.0 else -1.0) * (190.0 + absf(_way - before) * 0.5), "amp": 0.0, "ph": 0.0, "ring": false, "done": false})
 
 
 func tick(delta: float, sp: float, playing: bool, pressed: bool, dive: bool) -> void:
