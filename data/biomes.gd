@@ -1,0 +1,31 @@
+extends RefCounted
+## Cenarios (biomas): nome, paleta de cores, decoracao e obstaculos de cada um.
+## Para criar um cenario novo basta acrescentar uma entrada em LIST (e uma musica em audio/).
+## "tree": 0 arvore, 1 palmeira, 2 pinheiro nevado, 3 pirulito, 4 cristais
+## "decor": 0 flores, 1 areia, 2 neve, 3 granulado, 4 crateras
+
+const LIST := [
+	{"name": "Campo", "sky_top": Color("4fb8ff"), "sky_bot": Color("dff8ff"), "far": Color(0.66, 0.80, 0.95), "mid": Color(0.47, 0.80, 0.46),
+	 "tree": 0, "tree_col": Color(0.30, 0.66, 0.34), "g_top": Color(0.36, 0.74, 0.30), "g_hi": Color(0.52, 0.86, 0.38), "g_dirt": Color(0.58, 0.40, 0.25),
+	 "g_dark": Color(0.49, 0.33, 0.20), "tuft": Color(0.44, 0.82, 0.34), "decor": 0, "cloud": Color(1, 1, 1, 0.95), "obstacles": ["rock", "mushroom", "log"]},
+	{"name": "Deserto", "sky_top": Color("3fa9f0"), "sky_bot": Color("ffe7b0"), "far": Color(0.93, 0.72, 0.52), "mid": Color(0.96, 0.80, 0.48),
+	 "tree": 1, "tree_col": Color(0.30, 0.62, 0.30), "g_top": Color(0.93, 0.78, 0.42), "g_hi": Color(0.98, 0.88, 0.58), "g_dirt": Color(0.85, 0.64, 0.30),
+	 "g_dark": Color(0.74, 0.52, 0.22), "tuft": Color(0.80, 0.62, 0.28), "decor": 1, "cloud": Color(1, 0.98, 0.92, 0.9), "obstacles": ["cactus", "rock_sand", "cactus"]},
+	{"name": "Neve", "sky_top": Color("8ec5ee"), "sky_bot": Color("f0f9ff"), "far": Color(0.78, 0.86, 0.95), "mid": Color(0.93, 0.97, 1.0),
+	 "tree": 2, "tree_col": Color(0.22, 0.52, 0.40), "g_top": Color(0.96, 0.98, 1.0), "g_hi": Color(1, 1, 1), "g_dirt": Color(0.72, 0.83, 0.93),
+	 "g_dark": Color(0.62, 0.74, 0.86), "tuft": Color(0.85, 0.92, 0.98), "decor": 2, "cloud": Color(1, 1, 1, 0.95), "obstacles": ["snowman", "rock_ice", "snowman"]},
+	{"name": "Doces", "sky_top": Color("ff9ad5"), "sky_bot": Color("fff0f8"), "far": Color(0.85, 0.70, 1.0), "mid": Color(1.0, 0.72, 0.85),
+	 "tree": 3, "tree_col": Color(1.0, 0.45, 0.70), "g_top": Color(1.0, 0.55, 0.78), "g_hi": Color(1.0, 0.76, 0.88), "g_dirt": Color(0.55, 0.34, 0.26),
+	 "g_dark": Color(0.43, 0.26, 0.20), "tuft": Color(1.0, 0.68, 0.84), "decor": 3, "cloud": Color(1.0, 0.92, 0.97, 0.95), "obstacles": ["lollipop", "cupcake", "lollipop"]},
+	{"name": "Espaço", "sky_top": Color("070726"), "sky_bot": Color("2d1c62"), "far": Color(0.25, 0.20, 0.52), "mid": Color(0.38, 0.32, 0.68),
+	 "tree": 4, "tree_col": Color(0.45, 0.95, 1.0), "g_top": Color(0.55, 0.58, 0.70), "g_hi": Color(0.72, 0.75, 0.86), "g_dirt": Color(0.36, 0.38, 0.52),
+	 "g_dark": Color(0.27, 0.28, 0.40), "tuft": Color(0.62, 0.65, 0.78), "decor": 4, "cloud": Color(0.8, 0.7, 1.0, 0.5), "obstacles": ["alien", "rock_moon", "crystal"]}
+]
+
+
+static func count() -> int:
+	return LIST.size()
+
+
+static func name_of(i: int) -> String:
+	return LIST[i % LIST.size()]["name"]

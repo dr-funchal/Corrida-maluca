@@ -1,0 +1,2 @@
+Coloque aqui as imagens dos chefoes: <id>_idle0.png, idle1, idle2, windup, throw, hurt (ids: robo, dragao, golem).
+Use tools/preparar_chefe.gd para recortar a folha de poses (veja ARTES.md, parte 4).

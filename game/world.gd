@@ -1,0 +1,143 @@
+extends Node2D
+## Mundo do jogo: ceu, sol e lua, estrelas, colinas com paralaxe, nuvens, chao, ciclo de dia e
+## noite e os "andares" onde ficam obstaculos, itens, heroi e efeitos.
+## Tudo e desenhado uma vez (Shape) e depois so movido.
+
+const ShapeS = preload("res://shape.gd")
+const Art = preload("res://art.gd")
+const Biomes = preload("res://data/biomes.gd")
+
+const W := 1280.0
+const GROUND_Y := 596.0
+const HERO_X := 270.0
+const DAY_LEN := 120.0
+
+var biome := 0
+var cycle := 0.13        # ponto do dia (0..1); 0.13 = manha
+var night := 0.0         # 0 dia .. 1 noite
+var scroll := 0.0
+
+var obs_root: Node2D
+var item_root: Node2D
+var hero_root: Node2D
+var fx_root: Node2D
+var shadow: Node2D
+
+var _bg: Node2D
+var _sky: Node2D
+var _stars: Node2D
+var _sun: Node2D
+var _sun_rays: Node2D
+var _moon: Node2D
+var _far: Array = []
+var _mid: Array = []
+var _ground: Array = []
+var _clouds: Array = []
+var storm := 0.0         # tempestade de areia: 0 nada .. 1 forte (vai ate o alvo aos poucos)
+var storm_on := false
+var _storm: Node2D
+var _wind: Array = []
+
+
+func _shape(parent: Node, painter: Callable, pos: Vector2 = Vector2.ZERO) -> ShapeS:
+	var s: ShapeS = ShapeS.new()
+	s.painter = painter
+	s.position = pos
+	parent.add_child(s)
+	return s
+
+
+func setup() -> void:
+	_bg = Node2D.new()
+	add_child(_bg)
+	_sky = _shape(_bg, func(c: CanvasItem) -> void: Art.sky(c))
+	_stars = _shape(_bg, func(c: CanvasItem) -> void: Art.stars(c))
+	_stars.modulate.a = 0.0
+	_sun = _shape(_bg, func(c: CanvasItem) -> void: Art.sun(c), Vector2(1070, 120))
+	_sun_rays = _shape(_sun, func(c: CanvasItem) -> void: Art.sun_rays(c))
+	_moon = _shape(_bg, func(c: CanvasItem) -> void: Art.moon(c), Vector2(-400, 800))
+	for i in 2:
+		_far.append(_shape(_bg, func(c: CanvasItem) -> void: Art.far_hills(c), Vector2(i * W, 0)))
+	for i in 5:
+		var cl := _shape(_bg, func(c: CanvasItem) -> void: Art.cloud(c), Vector2(randf() * W, randf_range(50.0, 250.0)))
+		var s := randf_range(0.7, 1.3)
+		cl.scale = Vector2(s, s)
+		_clouds.append(cl)
+	for i in 2:
+		_mid.append(_shape(_bg, func(c: CanvasItem) -> void: Art.mid_hills(c), Vector2(i * W, 0)))
+	for i in 2:
+		_ground.append(_shape(_bg, func(c: CanvasItem) -> void: Art.ground(c), Vector2(i * W, GROUND_Y)))
+	obs_root = Node2D.new()
+	add_child(obs_root)
+	item_root = Node2D.new()
+	add_child(item_root)
+	shadow = _shape(self, func(c: CanvasItem) -> void: Art.shadow(c), Vector2(HERO_X, GROUND_Y + 4.0))
+	hero_root = Node2D.new()
+	add_child(hero_root)
+	_storm = Node2D.new()
+	add_child(_storm)
+	_shape(_storm, func(c: CanvasItem) -> void: Art.sand_veil(c))
+	for i in 2:
+		_wind.append(_shape(_storm, func(c: CanvasItem) -> void: Art.sand_wind(c), Vector2(i * W, 0)))
+	_storm.visible = false
+	fx_root = Node2D.new()
+	add_child(fx_root)
+
+
+## Troca o cenario (0 Campo, 1 Deserto, 2 Neve, 3 Doces, 4 Espaco) e avisa por Events.
+func set_biome(i: int) -> void:
+	biome = i % Biomes.count()
+	Art.set_biome(biome)
+	_sky.queue_redraw()
+	for n in _far:
+		n.queue_redraw()
+	for n in _mid:
+		n.queue_redraw()
+	for n in _ground:
+		n.queue_redraw()
+	Events.biome_changed.emit(biome)
+	_sun.visible = biome != 4
+	var cc: Color = Art.pal["cloud"]
+	for cl in _clouds:
+		cl.visible = biome != 4
+		cl.modulate = cc
+
+
+## Anda o cenario na velocidade 'speed' e atualiza o dia e a noite.
+func update(delta: float, speed: float) -> void:
+	scroll += speed * delta
+	var fo := fmod(scroll * 0.07, W)
+	var mo := fmod(scroll * 0.25, W)
+	var go := fmod(scroll, W)
+	for i in 2:
+		_far[i].position.x = float(i) * W - fo
+		_mid[i].position.x = float(i) * W - mo
+		_ground[i].position.x = float(i) * W - go
+	for cl in _clouds:
+		cl.position.x -= (14.0 + speed * 0.04) * delta
+		if cl.position.x < -160.0:
+			cl.position.x = W + 160.0
+			cl.position.y = randf_range(50.0, 250.0)
+	storm = move_toward(storm, 1.0 if storm_on else 0.0, delta * 0.8)
+	_storm.visible = storm > 0.0
+	if storm > 0.0:
+		_storm.modulate.a = storm
+		var wo := fmod(scroll * 1.9, W)
+		for i in 2:
+			_wind[i].position.x = float(i) * W - wo
+	_sun_rays.rotation += delta * 0.25
+	# ciclo de dia e noite
+	cycle += delta / DAY_LEN
+	var a := cycle * TAU
+	var day := sin(a)
+	_sun.position = Vector2(640.0 - cos(a) * 560.0, 590.0 - day * 480.0)
+	_moon.position = Vector2(640.0 + cos(a) * 560.0, 590.0 + day * 480.0)
+	night = clampf((0.05 - day) / 0.4, 0.0, 1.0)
+	if biome == 4:
+		night = maxf(night, 0.9)
+	_stars.modulate.a = clampf(night * 1.3 - 0.15, 0.0, 1.0)
+	var dusk := clampf(1.0 - absf(day) / 0.3, 0.0, 1.0)
+	var tint := Color.WHITE.lerp(Color(1.0, 0.78, 0.62), dusk * 0.55)
+	var nm := night * (0.5 if biome == 4 else 0.85)
+	_bg.modulate = tint.lerp(Color(0.50, 0.55, 0.88), nm)
+	obs_root.modulate = Color.WHITE.lerp(Color(0.78, 0.82, 1.0), night * 0.7)

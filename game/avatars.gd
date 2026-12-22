@@ -1,0 +1,207 @@
+extends RefCounted
+## Fotos redondas e poses de cada jogador (com cache). Serve para qualquer numero de jogadores:
+## basta cadastrar em data/players.gd e colocar fotos/N.png e personagens/<prefixo>_*.png.
+
+const Players = preload("res://data/players.gd")
+const UiKit = preload("res://screens/ui_kit.gd")
+const ShapeS = preload("res://shape.gd")
+const Art = preload("res://art.gd")
+const MOUNT_N := 8   # quadros de corrida montado (montaria/<prefixo>_m0..m7.png)
+
+const POSES := ["stand", "duck", "jump", "slide"]
+const RUN_N := 4  # quadros do ciclo de corrida (<prefixo>_r0.png ...)
+const PHOTO_DIR := "res://fotos/"
+const SHADER_CODE := """shader_type canvas_item;
+uniform float radius = 80.0;
+varying vec2 lp;
+void vertex() { lp = VERTEX; }
+void fragment() {
+	float dd = distance(lp, vec2(radius));
+	COLOR = texture(TEXTURE, UV);
+	COLOR.a *= 1.0 - smoothstep(radius - 1.5, radius, dd);
+}
+"""
+
+static var _photos: Array = []
+static var _poses: Array = []
+static var _shader: Shader
+static var _anchors: Dictionary = {}
+
+
+static func _ensure() -> void:
+	if not _photos.is_empty():
+		return
+	_shader = Shader.new()
+	_shader.code = SHADER_CODE
+	for i in Players.count():
+		_photos.append(_load_photo(i))
+		_poses.append(_load_poses(i))
+
+
+static func _load_photo(i: int) -> Texture2D:
+	for ext in ["png", "jpg", "jpeg", "webp"]:
+		var path := "%s%d.%s" % [PHOTO_DIR, i + 1, ext]
+		if ResourceLoader.exists(path):
+			return load(path)
+	return null
+
+
+static func _load_poses(i: int) -> Dictionary:
+	var d := {}
+	var pre: String = Players.LIST[i]["prefix"]
+	for p in POSES:
+		d[p] = load("res://personagens/%s_%s.png" % [pre, p])
+	for r in RUN_N:
+		d["run%d" % r] = load("res://personagens/%s_r%d.png" % [pre, r])
+	for m in MOUNT_N:
+		var mp := "res://montaria/%s_m%d.png" % [pre, m]
+		if ResourceLoader.exists(mp):
+			d["m%d" % m] = load(mp)
+	return d
+
+
+static func has_mount(i: int) -> bool:
+	_ensure()
+	return _poses[i].has("m0")
+
+
+static func has_photo(i: int) -> bool:
+	_ensure()
+	return _photos[i] != null
+
+
+## Foto redonda com moldura colorida. Devolve null se o jogador nao tem foto.
+static func photo(i: int, d: float) -> Control:
+	_ensure()
+	if _photos[i] == null:
+		return null
+	var ring := maxf(4.0, d * 0.045)
+	var root := Control.new()
+	root.size = Vector2(d, d)
+	root.pivot_offset = Vector2(d, d) / 2.0
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(UiKit.panel(Vector2.ZERO, Vector2(d, d), Color(1, 1, 1), Players.color_of(i), int(ring), int(d / 2.0)))
+	var tr := TextureRect.new()
+	tr.texture = _photos[i]
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	tr.position = Vector2(ring, ring)
+	tr.size = Vector2(d - ring * 2.0, d - ring * 2.0)
+	var mat := ShaderMaterial.new()
+	mat.shader = _shader
+	mat.set_shader_parameter("radius", (d - ring * 2.0) / 2.0)
+	tr.material = mat
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(tr)
+	return root
+
+
+## Poses montadas: mstand/mjump/mduck/mhit reaproveitam os quadros m1/m6/m4/m3 (so ha ciclo de corrida).
+const MOUNT_ALIAS := {"mstand": "m1", "mjump": "m6", "mduck": "m4", "mhit": "m3"}
+
+
+static func set_pose(h: Dictionary, pose: String, i: int) -> void:
+	if h["pose"] == pose:
+		return
+	h["pose"] = pose
+	var key: String = MOUNT_ALIAS.get(pose, pose)
+	var tex: Texture2D = _poses[i][key]
+	var spr: Sprite2D = h["spr"]
+	spr.texture = tex
+	# a origem do heroi fica no meio dos pes
+	spr.offset = Vector2(-tex.get_width() / 2.0, -tex.get_height() + 4.0)
+	var m := 0.85 if (pose == "duck" or pose == "mduck") else 1.0
+	spr.scale = Vector2(m, m)
+	_place_costumes(h, key, i, m)
+
+
+## Ponto de encaixe (topo da cabeca) de uma pose, relativo a origem do heroi (centro dos pes).
+static func head_anchor(i: int, key: String) -> Vector2:
+	var ck := "%d_%s" % [i, key]
+	if _anchors.has(ck):
+		return _anchors[ck]
+	var tex: Texture2D = _poses[i][key]
+	var img := tex.get_image()
+	img.convert(Image.FORMAT_RGBA8)
+	var w := img.get_width()
+	var hh := img.get_height()
+	var d := img.get_data()
+	var top := 0
+	for y in hh:
+		var found := false
+		for x in w:
+			if d[(y * w + x) * 4 + 3] > 128:
+				found = true
+				break
+		if found:
+			top = y
+			break
+	var sx := 0.0
+	var cnt := 0
+	for y in range(top, mini(top + 10, hh)):
+		for x in w:
+			if d[(y * w + x) * 4 + 3] > 128:
+				sx += float(x)
+				cnt += 1
+	var hx := sx / float(maxi(cnt, 1))
+	var a := Vector2(hx - float(w) / 2.0, float(top) - float(hh) + 4.0)
+	_anchors[ck] = a
+	return a
+
+
+## Cria os nos das fantasias equipadas (cabeca, rosto, costas) do jogador 'i' no heroi 'h'.
+static func apply_costumes(h: Dictionary, i: int) -> void:
+	if h.has("costumes"):
+		for k in h["costumes"]:
+			h["costumes"][k].queue_free()
+	h["costumes"] = {}
+	var root: Node2D = h["root"]
+	for slot in ["back", "head", "face"]:
+		var id: String = Save.equipped(i, slot)
+		if id == "" or not Save.owns(i, id):
+			continue
+		var n: Node2D = ShapeS.new()
+		n.painter = func(c: CanvasItem) -> void: Art.costume(c, id)
+		root.add_child(n)
+		if slot == "back":
+			root.move_child(n, 0)
+		h["costumes"][slot] = n
+	var cur: String = h["pose"]
+	h["pose"] = ""
+	set_pose(h, cur if cur != "" else "stand", i)
+
+
+static func _place_costumes(h: Dictionary, key: String, i: int, m: float) -> void:
+	if not h.has("costumes") or h["costumes"].is_empty():
+		return
+	var a := head_anchor(i, key) * m
+	var cs: Dictionary = h["costumes"]
+	# montado, o cavaleiro e menor na imagem: as fantasias encolhem junto
+	var k := (0.72 if key.begins_with("m") else 1.0) * m
+	for slot in cs:
+		cs[slot].scale = Vector2(k, k)
+	if cs.has("head"):
+		cs["head"].position = a + Vector2(2, 2) * k
+	if cs.has("face"):
+		cs["face"].position = a + Vector2(16, 30) * k
+	if cs.has("back"):
+		cs["back"].position = a + Vector2(-18, 56) * k
+
+
+static func tick_costumes(h: Dictionary, t: float) -> void:
+	if h.has("costumes") and h["costumes"].has("back"):
+		h["costumes"]["back"].rotation = sin(t * 9.0) * 0.12 - 0.05
+
+
+static func build_hero(i: int, parent: Node, with_costumes: bool = false) -> Dictionary:
+	_ensure()
+	var root := Node2D.new()
+	parent.add_child(root)
+	var spr := Sprite2D.new()
+	spr.centered = false
+	root.add_child(spr)
+	var h := {"root": root, "spr": spr, "pose": ""}
+	set_pose(h, "stand", i)
+	if with_costumes:
+		apply_costumes(h, i)
+	return h

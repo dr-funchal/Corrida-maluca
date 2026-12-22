@@ -1,0 +1,1541 @@
+extends Node2D
+## Corrida Maluca - corrida lateral para criancas pequenas.
+## Aventura: 15 fases em 3 mundos (data/worlds.gd), com chefao no fim de cada mundo e um final.
+## Os outros modos (infinita, desafio do dia, revezamento, treino) seguem sem linha de chegada.
+## Pular (A/X/seta para cima/OK), abaixar (B/Y/seta para baixo).
+## Tudo e criado por codigo; a arte vem de art.gd.
+
+const ShapeS = preload("res://shape.gd")
+const Players = preload("res://data/players.gd")
+const Biomes = preload("res://data/biomes.gd")
+const RunConfig = preload("res://core/run_config.gd")
+const World = preload("res://game/world.gd")
+const Director = preload("res://game/director.gd")
+const Art = preload("res://art.gd")
+const Avatars = preload("res://game/avatars.gd")
+const UiKit = preload("res://screens/ui_kit.gd")
+const Hud = preload("res://screens/hud.gd")
+const Menu = preload("res://screens/menu.gd")
+const Board = preload("res://screens/board.gd")
+const GameOver = preload("res://screens/gameover.gd")
+const ListMenu = preload("res://screens/list_menu.gd")
+const Wardrobe = preload("res://screens/wardrobe.gd")
+const Album = preload("res://screens/album.gd")
+const InfoPanel = preload("res://screens/info_panel.gd")
+const Confirm = preload("res://screens/confirm.gd")
+const Pet = preload("res://game/pet.gd")
+const Worlds = preload("res://data/worlds.gd")
+const MapScreen = preload("res://screens/map.gd")
+const PhaseCard = preload("res://screens/phase_card.gd")
+const Ending = preload("res://screens/ending.gd")
+const Challenge = preload("res://game/challenge.gd")
+const Quests = preload("res://data/quests.gd")
+const Costumes = preload("res://data/costumes.gd")
+const Boss = preload("res://game/boss.gd")
+const PET_MIN_APPLES := 20     # macas na corrida para o companheiro aparecer
+const MOUNT_MIN_APPLES := 45
+const Bosses = preload("res://data/bosses.gd")
+const Achievements = preload("res://data/achievements.gd")
+
+const W := 1280.0
+const H := 720.0
+const GROUND_Y := 596.0
+const HERO_X := 270.0
+const GRAVITY := 2400.0
+const JUMP_V := -1050.0
+const MAX_LIVES := 5
+const START_LIVES := 3
+const SUPER_TIME := 7.0
+const PHASE_TIME := 28.0
+const SPRINT_TIME := 8.0       # reta final: os ultimos segundos de cada fase
+const BOSS_AT := 14.0          # quando o chefao aparece na fase dele
+
+enum State { MENU, PLAY, OVER, BOARD, SCREEN, CLEAR }
+
+
+class Part:
+	var node: Node2D
+	var vel: Vector2 = Vector2.ZERO
+	var life: float = 0.0
+	var max_life: float = 1.0
+	var grav: float = 0.0
+
+
+var state: int = State.MENU
+var sel: int = 0
+var stumble_t: float = 0.0
+var autotest: bool = false
+var fuzz := false            # teste: aperta botoes ao acaso (--fuzz)
+var fuzz_t := 0.0
+var fuzz_log := ""
+var demo: bool = false       # modo demonstracao: piloto automatico, nada e gravado
+
+var t: float = 0.0
+var speed: float = 0.0
+var score: float = 0.0
+var lives: int = START_LIVES
+var hero_y: float = 0.0
+var hero_vy: float = 0.0
+var on_ground: bool = true
+var ducking: bool = false
+var invul: float = 0.0
+var super_t: float = 0.0
+var run_t: float = 0.0
+var jump_buf: float = 0.0
+var play_time: float = 0.0
+var cfg = RunConfig.for_player(0)   # parametros da corrida atual
+var dtime: float = 0.0   # relogio de dificuldade (play_time x facilidade)
+var dphase: int = 0
+var over_t: float = 0.0
+var new_record: bool = false
+var shake: float = 0.0
+var back_cd: float = 0.0
+
+# mundo
+var world: World
+var director = Director.new()   # obstaculos, passaros e itens
+var fade: ColorRect
+var phase: int = 0
+var shield: bool = false
+var shield_node: Node2D
+var streak: int = 0
+var mult: int = 1
+var beat_t: float = 0.0
+var parts: Array = []
+var part_i: int = 0
+
+# heroi em jogo
+var hero: Dictionary = {}
+var aura_node: Node2D
+
+# interface (telas em screens/)
+var ui: CanvasLayer
+var hud: Hud
+var menu: Menu
+var board: Board
+var over: GameOver
+var extras: ListMenu
+var relay_setup: ListMenu
+var wardrobe
+var album: Album
+var info: InfoPanel
+var confirm: Confirm
+var confirm_quit := false     # true = fechar o jogo; false = sair da corrida
+var active_screen
+var toast_label: Label
+var toast_t := 0.0
+
+# modos de corrida e extras
+var run_mode := "normal"      # normal (aventura) | endless | practice | relay | daily
+var last_mode := "normal"
+var mounted := false
+var pet_on := false
+var pet: Pet
+var boss: Boss
+var boss_cycle := -1
+var pet_avail := false      # tem o companheiro e ele esta equipado
+var mount_avail := false
+var super_len := 7.0
+var goal_t := 0.0
+# aventura
+var map: MapScreen
+var card: PhaseCard
+var ending: Ending
+var challenge: Challenge
+var adventure := false
+var phase_t := 0.0            # relogio da fase atual
+var phase_apples := 0
+var phase_hits := 0
+var boss_done := false
+var sprinting := false
+var finish_node: Node2D
+var clear_t := 0.0
+var adapt := 1.0              # ajuste automatico (Save.skill), so na aventura
+var ice_t := 0.0              # > 0: escorregando no gelo
+var relay: Array = []
+var relay_idx := 0
+var relay_scores: Array = []
+var relay_pick: Array = [true, true, false, false]
+
+
+# =============================================================== inicializacao
+
+func _ready() -> void:
+	randomize()
+	autotest = "--autotest" in OS.get_cmdline_user_args()
+	fuzz = autotest and "--fuzz" in OS.get_cmdline_user_args()
+	Save.enabled = not autotest
+	_setup_input()
+	_build_world()
+	_build_ui()
+	_show_menu()
+	if autotest:
+		print("AUTOTEST iniciado: ", OS.get_cmdline_user_args())
+		Sound.set_music_on(true)
+		var args := OS.get_cmdline_user_args()
+		for a in args:
+			if a.begins_with("--shots="):
+				var sh := a.substr(8).split(":")
+				var cam = load("res://tools/fotos_teste.gd").new()
+				cam.path = sh[0]
+				cam.every = float(sh[1])
+				cam.total = int(sh[2])
+				cam._skip = int(sh[3]) if sh.size() > 3 else 0
+				add_child(cam)
+		if "--cat" in args:
+			sel = 1
+		for a in args:
+			if a.begins_with("--p="):
+				sel = int(a.substr(4))
+		var test_mode := "normal"
+		for a in args:
+			if a.begins_with("--mode="):
+				test_mode = a.substr(7)
+		if "--help-items" in args:
+			Save.player(sel)["apples"] = 50
+			for it in Costumes.LIST:
+				if it["slot"] == "pet" or it["slot"] == "mount":
+					Save.player(sel)["costumes"].append(it["id"])
+					Save.set_equipped(sel, it["slot"], it["id"])
+		if "--rich" in args:
+			for pi in Players.count():
+				Save.player(pi)["apples"] = 999
+				for it in Costumes.LIST:
+					if not Save.owns(pi, it["id"]):
+						Save.player(pi)["costumes"].append(it["id"])
+					Save.set_equipped(pi, it["slot"], it["id"])
+				for ach in Achievements.LIST.slice(0, 7):
+					Save.add_sticker(pi, ach["id"])
+		if "--board" in args:
+			var td := Time.get_date_string_from_system()
+			Save.data["players"][0]["history"] = [[120, "2020-01-01", 1], [340, "2020-01-01", 2], [210, "2020-01-02", 1], [560, "2020-01-03", 3], [430, "2020-01-03", 2], [90, td, 1], [300, td, 2]]
+			Save.data["players"][1]["history"] = [[80, "2020-01-01", 1], [150, "2020-01-02", 1], [620, "2020-01-03", 3], [330, "2020-01-03", 2], [410, td, 2]]
+			_open_board()
+		elif "--relay-test" in args:
+			relay = [0, 1, 2]
+			relay_scores = [1200, 900, 1500]
+			_relay_finish()
+		elif "--screen=extras" in args:
+			menu.sel = sel
+			_open_extras()
+		elif "--screen=wardrobe" in args:
+			menu.sel = sel
+			_open_screen(wardrobe)
+			wardrobe.open_for(sel)
+		elif "--screen=album" in args:
+			menu.sel = sel
+			_open_screen(album)
+			album.open(sel)
+		elif "--screen=relay" in args:
+			menu.sel = sel
+			_open_screen(relay_setup)
+			relay_setup.open("Revezamento", "OK marca quem joga. Cada um corre uma vez e soma.", _relay_items(), 0)
+		else:
+			var first := 0
+			for a in args:
+				if a.begins_with("--phase="):
+					first = int(a.substr(8)) - 1
+			if "--screen=map" in args:
+				Save.open_world(sel, 2)
+				for tp in 7:
+					Save.add_phase_stars(sel, tp, [7, 3, 5, 1][tp % 4])
+				_open_map()
+				return
+			if "--screen=travel" in args:
+				_open_screen(map)
+				map.open_travel(sel, 3, 4)
+				return
+			if "--screen=ending" in args:
+				_open_screen(ending)
+				ending.open(sel, 4321, 31, 45, true)
+				return
+			_start_game(test_mode, first)
+			for a in args:
+				if a.begins_with("--pt="):
+					phase_t = float(a.substr(5))
+				if a.begins_with("--t="):
+					play_time = float(a.substr(4))
+				elif a.begins_with("--cyc="):
+					world.cycle = float(a.substr(6))
+			if "--super" in args:
+				var it := Director.Item.new()
+				it.kind = 2
+				it.x = 300.0
+				it.y = 500.0
+				it.node = Node2D.new()
+				_collect(it)
+			if "--help-items" in args:
+				Progress.run["apples"] = 60
+				director._pet_cd = 1.0
+				director._mount_cd = 6.0
+			if "--over" in args:
+				score = 123.0
+				_game_over()
+
+
+func _act(action: String, keys: Array, buttons: Array, axes: Array) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action, 0.5)
+	for k in keys:
+		var e := InputEventKey.new()
+		e.keycode = k as Key
+		InputMap.action_add_event(action, e)
+	for b in buttons:
+		var j := InputEventJoypadButton.new()
+		j.button_index = b as JoyButton
+		InputMap.action_add_event(action, j)
+	for a in axes:
+		var m := InputEventJoypadMotion.new()
+		m.axis = a[0] as JoyAxis
+		m.axis_value = a[1]
+		InputMap.action_add_event(action, m)
+
+
+func _setup_input() -> void:
+	_act("jump", [KEY_UP, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_W], [JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_DPAD_UP], [[JOY_AXIS_LEFT_Y, -1.0]])
+	_act("duck", [KEY_DOWN, KEY_S], [JOY_BUTTON_B, JOY_BUTTON_Y, JOY_BUTTON_DPAD_DOWN], [[JOY_AXIS_LEFT_Y, 1.0]])
+	_act("left", [KEY_LEFT, KEY_A], [JOY_BUTTON_DPAD_LEFT], [[JOY_AXIS_LEFT_X, -1.0]])
+	_act("right", [KEY_RIGHT, KEY_D], [JOY_BUTTON_DPAD_RIGHT], [[JOY_AXIS_LEFT_X, 1.0]])
+	_act("music", [KEY_M], [JOY_BUTTON_BACK], [])
+	_act("ok", [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE], [JOY_BUTTON_A, JOY_BUTTON_X], [])
+	_act("cancel", [KEY_BACKSPACE], [JOY_BUTTON_B, JOY_BUTTON_Y], [])
+	_act("nav_up", [KEY_UP, KEY_W], [JOY_BUTTON_DPAD_UP], [[JOY_AXIS_LEFT_Y, -1.0]])
+	_act("nav_down", [KEY_DOWN, KEY_S], [JOY_BUTTON_DPAD_DOWN], [[JOY_AXIS_LEFT_Y, 1.0]])
+	_act("menu", [KEY_MENU, KEY_TAB], [JOY_BUTTON_START], [])
+
+
+func _shape(parent: Node, painter: Callable, pos: Vector2 = Vector2.ZERO) -> ShapeS:
+	var s: ShapeS = ShapeS.new()
+	s.painter = painter
+	s.position = pos
+	parent.add_child(s)
+	return s
+
+
+func _build_world() -> void:
+	world = World.new()
+	add_child(world)
+	world.setup()
+	director.setup(world.obs_root, world.item_root)
+	director.hit.connect(_on_obstacle_hit)
+	director.smashed.connect(_on_obstacle_smashed)
+	director.item_taken.connect(_collect)
+	director.zone_touched.connect(_on_zone)
+	pet = Pet.new()
+	world.hero_root.add_child(pet)
+	pet.setup()
+	boss = Boss.new()
+	world.obs_root.add_child(boss)
+	boss.setup()
+	boss.defeated.connect(_on_boss_defeated)
+	boss.damaged.connect(_on_boss_damaged)
+	boss.missed.connect(func() -> void: _banner("Há há há! Tente de novo!", 1.4))
+	finish_node = _shape(world.obs_root, func(c: CanvasItem) -> void: Art.finish(c))
+	finish_node.visible = false
+	for i in 64:
+		var p := Part.new()
+		p.node = _shape(world.fx_root, func(c: CanvasItem) -> void: Art.dot(c))
+		p.node.visible = false
+		parts.append(p)
+
+
+func _on_obstacle_hit(_o) -> void:
+	if state == State.PLAY:
+		_hit()
+
+
+func _on_obstacle_smashed(o) -> void:
+	if state != State.PLAY:
+		return
+	score += 20.0
+	shake = 0.15
+	_burst(o.node.position, Color(1, 0.9, 0.3), 10, 320.0)
+	Events.obstacle_smashed.emit()
+
+
+func _build_ui() -> void:
+	ui = CanvasLayer.new()
+	add_child(ui)
+	fade = ColorRect.new()
+	fade.color = Color(1, 1, 1, 0.0)
+	fade.size = Vector2(W, H)
+	fade.visible = false
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(fade)
+	hud = Hud.new()
+	ui.add_child(hud)
+	hud.setup()
+	challenge = Challenge.new()
+	ui.add_child(challenge)
+	challenge.setup()
+	challenge.won.connect(boss._on_challenge_won)
+	challenge.lost.connect(boss._on_challenge_lost)
+	boss.challenge = challenge
+	card = PhaseCard.new()
+	ui.add_child(card)
+	card.setup()
+	menu = Menu.new()
+	ui.add_child(menu)
+	menu.setup()
+	menu.start_requested.connect(_on_start_requested)
+	menu.board_requested.connect(_open_board)
+	over = GameOver.new()
+	ui.add_child(over)
+	over.setup()
+	board = Board.new()
+	ui.add_child(board)
+	board.setup()
+	menu.extras_requested.connect(_open_extras)
+	extras = ListMenu.new()
+	ui.add_child(extras)
+	extras.setup()
+	extras.chosen.connect(_on_extras_chosen)
+	extras.closed.connect(_show_menu)
+	relay_setup = ListMenu.new()
+	ui.add_child(relay_setup)
+	relay_setup.setup()
+	relay_setup.chosen.connect(_on_relay_chosen)
+	relay_setup.closed.connect(_open_extras)
+	wardrobe = Wardrobe.new()
+	ui.add_child(wardrobe)
+	wardrobe.setup()
+	wardrobe.closed.connect(_open_extras)
+	album = Album.new()
+	ui.add_child(album)
+	album.setup()
+	album.closed.connect(_open_extras)
+	info = InfoPanel.new()
+	ui.add_child(info)
+	info.setup()
+	info.closed.connect(_show_menu)
+	map = MapScreen.new()
+	ui.add_child(map)
+	map.setup()
+	map.go.connect(_on_map_go)
+	map.closed.connect(_show_menu)
+	ending = Ending.new()
+	ui.add_child(ending)
+	ending.setup()
+	ending.closed.connect(_show_menu)
+	confirm = Confirm.new()
+	ui.add_child(confirm)
+	confirm.setup()
+	confirm.answered.connect(_on_confirm)
+	toast_label = UiKit.label("", 40, Color(1, 0.95, 0.5), Vector2(0, 12), Vector2(W, 56))
+	ui.add_child(toast_label)
+	Events.sticker_unlocked.connect(_on_sticker)
+	Events.quest_completed.connect(func(_p: int) -> void: _toast("Desafio do dia cumprido! +%d maçãs" % Quests.REWARD))
+
+
+func _on_start_requested(player: int) -> void:
+	sel = player
+	_open_map()
+
+
+# ================================================================== salvar
+
+# =============================================================== estados
+
+func _clear_dynamic() -> void:
+	director.clear()
+	for p in parts:
+		p.life = 0.0
+		p.node.visible = false
+	pet.stop()
+	boss.reset()
+	boss_cycle = -1
+	finish_node.visible = false
+	card.close()
+	world.storm_on = false
+	_set_sprint(false)
+	if not hero.is_empty():
+		hero["root"].queue_free()
+		hero = {}
+	super_t = 0.0
+	if aura_node != null:
+		aura_node.queue_free()
+		aura_node = null
+	if shield_node != null:
+		shield_node.queue_free()
+		shield_node = null
+
+
+func _start_demo() -> void:
+	if state != State.MENU and not demo:
+		return
+	demo = true
+	Save.enabled = false
+	sel = menu.sel
+	_start_game("endless")
+	play_time = 100.0
+
+
+func _show_menu() -> void:
+	demo = false
+	Save.enabled = not autotest
+	Progress.mode = "normal"
+	relay.clear()
+	state = State.MENU
+	active_screen = null
+	_clear_dynamic()
+	phase = 0
+	world.set_biome(0)
+	menu.open()
+	board.close()
+	for sc in [extras, relay_setup, wardrobe, album, info, map, ending]:
+		sc.close()
+	hud.visible = false
+	over.visible = false
+	world.shadow.visible = false
+	world.position = Vector2.ZERO
+	speed = 120.0
+
+
+func _start_game(mode: String = "normal", first_phase: int = 0) -> void:
+	run_mode = mode
+	adventure = mode == "normal"
+	adapt = Save.skill(sel) if adventure else 1.0
+	if mode != "relay":
+		last_mode = mode
+	cfg = RunConfig.for_player(sel)
+	if mode == "practice":
+		cfg.collisions = false
+	if mode == "daily":
+		cfg.seed = Quests.today_seed()
+	Progress.mode = mode
+	# companheiro e montaria nao comecam com a crianca: aparecem como itens no meio da corrida
+	mount_avail = Save.equipped(sel, "mount") == "orion" and Save.owns(sel, "orion") and Avatars.has_mount(sel)
+	pet_avail = Save.equipped(sel, "pet") == "toto" and Save.owns(sel, "toto")
+	mounted = false
+	pet_on = false
+	Progress.set_mounted(false)
+	_clear_dynamic()
+	state = State.PLAY
+	menu.close()
+	map.close()
+	over.visible = false
+	board.close()
+	var phase_text := "Fase 1: %s" % Biomes.name_of(0)
+	if mode == "practice":
+		phase_text = "Voltar: sair do treino"
+	hud.start(sel, phase_text)
+	if mode == "daily":
+		hud.set_goal("Desafio: " + Quests.today_text())
+	hud.set_practice(mode == "practice")
+	world.shadow.visible = true
+	hero = Avatars.build_hero(sel, world.hero_root, true)
+	var rt: Node2D = hero["root"]
+	var hs: float = Players.hero_scale(sel)
+	rt.scale = Vector2(hs, hs)
+	aura_node = _shape(world.hero_root, func(c: CanvasItem) -> void: Art.aura(c))
+	aura_node.visible = false
+	shield_node = _shape(world.hero_root, func(c: CanvasItem) -> void: Art.shield(c))
+	shield_node.visible = false
+	shield = false
+	streak = 0
+	mult = 1
+	phase = 0
+	world.set_biome(0)
+	play_time = 0.0
+	speed = 300.0
+	score = 0.0
+	lives = cfg.lives
+	hero_y = 0.0
+	hero_vy = 0.0
+	on_ground = true
+	ducking = false
+	stumble_t = 0.0
+	invul = 0.0
+	super_t = 0.0
+	jump_buf = 0.0
+	director.reset(cfg.ease, cfg.seed)
+	director.practice = (mode == "practice")
+	pet.stop()
+	new_record = false
+	boss_done = false
+	ice_t = 0.0
+	phase_t = 0.0
+	phase_apples = 0
+	phase_hits = 0
+	Events.run_started.emit(sel)
+	if adventure:
+		_begin_phase(first_phase)
+
+
+func _game_over() -> void:
+	state = State.OVER
+	over_t = 0.0
+	challenge.stop()
+	_set_sprint(false)
+	world.storm_on = false
+	if adventure:
+		Save.add_skill(sel, -0.08)
+	var sc := int(score)
+	var prev_best := Save.best(sel)
+	new_record = Save.add_game(sel, sc, phase + 1)
+	over.show_result(sel, sc, new_record, prev_best, phase + 1)
+	if run_mode == "relay":
+		relay_scores[relay_idx] = sc
+		var last := relay_idx >= relay.size() - 1
+		over.set_hints("Botão A: ver o resultado do revezamento" if last else "Botão A: vez de %s" % Players.name_of(relay[relay_idx + 1]), "Botão B: parar o revezamento")
+	elif adventure:
+		over.set_hints("Botão A: enfrentar o chefão de novo" if Worlds.is_boss(phase) else "Botão A: tentar de novo", "Botão B ou seta para baixo: trocar")
+	else:
+		over.set_hints("Botão A: jogar de novo", "Botão B ou seta para baixo: trocar")
+	hud.stop()
+	pet.stop()
+	Events.run_ended.emit({"player": sel, "score": sc, "phase": phase + 1, "new_record": new_record})
+	if autotest and not "--keep" in OS.get_cmdline_user_args():
+		print("AUTOTEST fim: pontos=", sc, " tempo=", snappedf(play_time, 0.1))
+		get_tree().quit()
+	if super_t > 0.0:
+		super_t = 0.0
+	if aura_node != null:
+		aura_node.visible = false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_go_back()
+
+
+func _go_back() -> void:
+	if back_cd > 0.0:
+		return
+	back_cd = 0.3
+	if confirm.is_open:
+		confirm.answer(false)
+		return
+	if state == State.MENU:
+		_ask_exit(true)
+		return
+	if (state == State.PLAY and not demo) or state == State.CLEAR or (state == State.SCREEN and active_screen == map and map.travelling):
+		_ask_exit(false)
+		return
+	if state == State.SCREEN and (active_screen == map or active_screen == ending):
+		_show_menu()
+		return
+	if state == State.SCREEN and active_screen != null and active_screen != extras and active_screen != info:
+		active_screen.close()
+		_open_extras()
+		return
+	_show_menu()
+
+
+## Pergunta antes de sair: do jogo inteiro (no menu) ou so da corrida.
+func _ask_exit(quit_game: bool) -> void:
+	confirm_quit = quit_game
+	if quit_game:
+		confirm.open("Fechar o jogo?", "Tudo já está salvo.", "Ficar", "Fechar o jogo")
+	elif run_mode == "practice":
+		confirm.open("Sair do treino?", "Você volta para o menu.", "Continuar", "Sair")
+	else:
+		confirm.open("Sair da corrida?", "As maçãs ficam guardadas, mas os pontos não contam.", "Continuar", "Sair")
+
+
+func _on_confirm(yes: bool) -> void:
+	if not yes:
+		return
+	if confirm_quit:
+		get_tree().quit()
+		return
+	if run_mode != "practice":
+		Progress.bank({"player": sel})
+	_show_menu()
+
+
+## Teste: botoes ao acaso; registra cada mudanca de tela para conferir que nada trava.
+func _fuzz(delta: float) -> void:
+	fuzz_t -= delta
+	var now := "%s fase=%d vidas=%d chefao=%s desafio=%s" % [State.keys()[state], phase + 1, lives, boss._state if boss.active else "-", challenge.kind]
+	if now != fuzz_log:
+		fuzz_log = now
+		print("FUZZ ", now)
+	if fuzz_t > 0.0:
+		return
+	fuzz_t = randf_range(0.12, 0.5)
+	for a in ["jump", "duck", "ok"]:
+		Input.action_release(a)
+	Input.action_press(["jump", "jump", "duck", "ok"][randi() % 4])
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE or event.keycode == KEY_BACK:
+			_go_back()
+
+
+# ================================================================== loop
+
+func _process(delta: float) -> void:
+	delta = minf(delta, 0.05)
+	t += delta
+	back_cd -= delta
+	if fuzz:
+		_fuzz(delta)
+	if confirm.is_open:
+		confirm.update()
+		return   # jogo congelado enquanto a pergunta esta na tela
+	if state == State.PLAY and not demo and Input.is_action_just_pressed("menu"):
+		_ask_exit(false)
+		return
+	if Input.is_action_just_pressed("music"):
+		Sound.toggle_music()
+	match state:
+		State.MENU:
+			menu.update(delta, t)
+		State.PLAY:
+			_update_play(delta)
+		State.OVER:
+			_update_over(delta)
+		State.CLEAR:
+			_update_clear(delta)
+		State.BOARD:
+			_update_board()
+		State.SCREEN:
+			if active_screen != null:
+				active_screen.update(delta)
+	world.update(delta, speed * (1.25 if ice_t > 0.0 and state == State.PLAY else 1.0))
+	if toast_t > 0.0:
+		toast_t -= delta
+		if toast_t <= 0.0:
+			toast_label.text = ""
+	_update_particles(delta)
+	if shake > 0.0:
+		shake = maxf(0.0, shake - delta)
+		world.position = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake * 22.0
+	else:
+		world.position = Vector2.ZERO
+
+
+# ================================================================ telas extras
+
+func _open_screen(sc) -> void:
+	state = State.SCREEN
+	menu.close()
+	board.close()
+	active_screen = sc
+
+
+func _open_extras() -> void:
+	for sc in [relay_setup, wardrobe, album, info]:
+		sc.close()
+	var keep: int = extras.sel if extras.visible else 0
+	_open_screen(extras)
+	var p := menu.sel
+	var done := Progress.quest_done_today(p)
+	extras.open("Mais opções: %s" % Players.name_of(p), "Desafio de hoje: %s%s" % [Quests.today_text(), "  (feito)" if done else ""], [
+		{"id": "practice", "text": "Treino (sem bater, sem pontos)"},
+		{"id": "daily", "text": "Desafio do dia%s" % ("  [feito]" if done else "")},
+		{"id": "relay", "text": "Revezamento (todos jogam e somam)"},
+		{"id": "endless", "text": "Corrida infinita%s" % ("" if Save.wins(p) > 0 else "  (vença a aventura para liberar)")},
+		{"id": "wardrobe", "text": "Guarda-roupa  (maçãs: %d)" % Save.apples(p)},
+		{"id": "album", "text": "Figurinhas"},
+		{"id": "board", "text": "Placar"},
+		{"id": "music", "text": "Som: %s" % Sound.sound_mode_label()},
+		{"id": "demo", "text": "Demonstração (piloto automático)"},
+		{"id": "quit", "text": "Sair do jogo"},
+	], keep)
+
+
+func _on_extras_chosen(id: String) -> void:
+	sel = menu.sel
+	match id:
+		"endless":
+			if Save.wins(sel) <= 0:
+				extras.show_message("Vença os 3 chefões da aventura para liberar!")
+				Sound.play("hit")
+				return
+			extras.close()
+			_start_game("endless")
+		"practice":
+			extras.close()
+			_start_game("practice")
+		"daily":
+			extras.close()
+			_start_game("daily")
+		"relay":
+			_open_relay_setup()
+		"wardrobe":
+			extras.close()
+			active_screen = wardrobe
+			wardrobe.open_for(sel)
+		"album":
+			extras.close()
+			active_screen = album
+			album.open(sel)
+		"board":
+			extras.close()
+			_open_board()
+		"music":
+			Sound.cycle_sound_mode()
+			_open_extras()
+		"demo":
+			extras.close()
+			_start_demo()
+		"quit":
+			_ask_exit(true)
+
+
+func _relay_items() -> Array:
+	var out: Array = []
+	for i in Players.count():
+		out.append({"id": "p%d" % i, "text": "%s  %s" % ["[x]" if relay_pick[i] else "[   ]", Players.name_of(i)]})
+	out.append({"id": "go", "text": "Começar o revezamento"})
+	return out
+
+
+func _open_relay_setup() -> void:
+	extras.close()
+	active_screen = relay_setup
+	relay_setup.open("Revezamento", "OK marca quem joga. Cada um corre uma vez e soma.", _relay_items(), 0)
+
+
+func _on_relay_chosen(id: String) -> void:
+	if id == "go":
+		var picks: Array = []
+		for i in Players.count():
+			if relay_pick[i]:
+				picks.append(i)
+		if picks.size() < 2:
+			relay_setup.show_message("Escolha pelo menos 2 jogadores")
+			Sound.play("hit")
+			return
+		relay = picks
+		relay_idx = 0
+		relay_scores = []
+		for _k in picks.size():
+			relay_scores.append(0)
+		relay_setup.close()
+		sel = relay[0]
+		_start_game("relay")
+		return
+	var idx := int(id.substr(1))
+	relay_pick[idx] = not relay_pick[idx]
+	relay_setup.items = _relay_items()
+	relay_setup.refresh()
+
+
+func _relay_next() -> void:
+	relay_idx += 1
+	if relay_idx < relay.size():
+		sel = relay[relay_idx]
+		_start_game("relay")
+	else:
+		_relay_finish()
+
+
+func _relay_finish() -> void:
+	var total := 0
+	var lines: Array = []
+	for k in relay.size():
+		total += int(relay_scores[k])
+	lines.append("Equipe: %d pontos" % total)
+	for k in relay.size():
+		lines.append("%s: %d" % [Players.name_of(relay[k]), int(relay_scores[k])])
+	var rec := total > int(Save.data["relay_best"])
+	if rec and Save.enabled:
+		Save.data["relay_best"] = total
+		Save.save()
+	lines.append("Novo recorde da equipe!" if rec else "Recorde da equipe: %d" % int(Save.data["relay_best"]))
+	over.visible = false
+	hud.visible = false
+	pet.stop()
+	state = State.SCREEN
+	active_screen = info
+	info.open("Revezamento", lines)
+	Events.run_ended.emit({"player": relay[0], "score": total, "phase": 0, "new_record": rec})
+
+
+func _start_boss() -> void:
+	boss_cycle = phase / 5
+	boss.start(boss_cycle, director, cfg.ease < 0.8 or adapt < 0.88)
+	challenge.auto = (autotest and not fuzz) or demo
+	if autotest and "--boss1" in OS.get_cmdline_user_args():
+		boss.hp = 1
+	hud.set_boss(boss.hp, boss.max_hp)
+	_banner("CHEFÃO: %s!" % Bosses.name_of(boss_cycle), 2.8)
+	Events.boss_started.emit(world.biome)
+
+
+func _on_boss_defeated() -> void:
+	hud.set_boss(-1)
+	if state != State.PLAY:
+		return
+	score += float(Bosses.REWARD_SCORE)
+	Progress.add_run_apples(Bosses.REWARD_APPLES)
+	boss_done = true
+	if not adventure:
+		director.start_rain(4.0)
+	_banner("Chefão derrotado! +%d maçãs" % Bosses.REWARD_APPLES, 2.6)
+	_burst(Vector2(900, 420), Color(1, 0.9, 0.3), 24, 420.0)
+	Events.boss_defeated.emit()
+
+
+func _on_boss_damaged(hp: int) -> void:
+	hud.set_boss(hp, boss.max_hp)
+	score += 40.0
+	invul = maxf(invul, 0.9)
+	shake = 0.25
+	Events.boss_hit.emit(hp)
+	_flash(Color(1.0, 0.95, 0.6))
+	_burst(boss.position + Vector2(0, -190), Color(1, 0.9, 0.3), 20, 380.0)
+	_banner("Acertou o chefão!" if hp > 0 else "Ele ficou tonto!", 1.3)
+
+
+# =================================================================== aventura
+
+func _open_map() -> void:
+	_open_screen(map)
+	map.open_pick(sel)
+	Sound.play("blip")
+
+
+func _on_map_go(p: int) -> void:
+	map.close()
+	if map.travelling:
+		state = State.PLAY
+		active_screen = null
+		hud.visible = true
+		world.shadow.visible = true
+		_begin_phase(p)
+	else:
+		_start_game("normal", p)
+
+
+## Comeca uma fase da aventura (a corrida, os pontos e as vidas continuam os mesmos).
+func _begin_phase(p: int) -> void:
+	phase = p
+	phase_t = 0.0
+	phase_apples = 0
+	phase_hits = 0
+	boss_done = false
+	boss_cycle = -1
+	play_time = float(p) * PHASE_TIME
+	ice_t = 0.0
+	hero_y = 0.0
+	hero_vy = 0.0
+	on_ground = true
+	jump_buf = 0.0
+	speed = 300.0
+	var b := p % Biomes.count()
+	var wn := Worlds.world_of(p)
+	world.set_biome(b)
+	world.cycle = float(Worlds.CYCLE[wn])
+	director.clear()
+	director.hold = false
+	finish_node.visible = false
+	hud.set_phase_text("Fase %d de %d: %s" % [p + 1, Worlds.TOTAL, Biomes.name_of(b)])
+	hud.start_track(Worlds.is_boss(p))
+	hud.set_boss(-1)
+	_banner("Fase %d: %s!" % [p + 1, Biomes.name_of(b)], 2.2)
+	hud.toast(Worlds.NEWS[b], 3.2)
+	if p % Worlds.PER_WORLD != 0:
+		director.start_rain(3.0)
+	Events.phase_changed.emit(p, b)
+
+
+func _set_sprint(on: bool) -> void:
+	if on == sprinting:
+		return
+	sprinting = on
+	Events.final_stretch.emit(on)
+
+
+## Relogio da fase: tempestade, reta final, chefao e linha de chegada.
+func _update_phase(delta: float, sp: float) -> void:
+	var bossy := Worlds.is_boss(phase)
+	var length := BOSS_AT if bossy else PHASE_TIME
+	phase_t = minf(phase_t + delta, length)
+	world.storm_on = world.biome == 1 and ((phase_t > 7.0 and phase_t < 13.0) or (Worlds.world_of(phase) > 0 and phase_t > 18.0 and phase_t < 25.0))
+	if not bossy and phase_t >= PHASE_TIME - SPRINT_TIME and not sprinting and not finish_node.visible:
+		_set_sprint(true)
+		_banner("Reta final!", 1.4)
+	hud.update_track(phase_t / length, phase_apples, Worlds.apple_goal(phase, cfg.ease), phase_hits == 0)
+	if phase_hits >= 2 and lives <= 1:
+		director.help_heart()
+	if phase_t < length:
+		return
+	director.hold = true
+	if bossy and not boss_done:
+		if not boss.active and boss_cycle != phase / 5 and director.obstacles.is_empty():
+			_start_boss()
+		return
+	if boss.active:
+		return
+	if not finish_node.visible:
+		var fx := 1440.0 + sp * 0.4
+		for o in director.obstacles:
+			fx = maxf(fx, o.x + o.hw + sp * 1.0)
+		finish_node.position = Vector2(fx, GROUND_Y)
+		finish_node.visible = true
+	else:
+		finish_node.position.x -= sp * delta
+		if finish_node.position.x <= HERO_X:
+			_phase_clear()
+
+
+func _phase_clear() -> void:
+	state = State.CLEAR
+	clear_t = 0.0
+	_set_sprint(false)
+	world.storm_on = false
+	var goal := Worlds.apple_goal(phase, cfg.ease)
+	var bits := 1 + (2 if phase_apples >= goal else 0) + (4 if phase_hits == 0 else 0)
+	Save.add_phase_stars(sel, phase, bits)
+	score += 100.0
+	if Worlds.is_boss(phase):
+		Save.open_world(sel, phase / Worlds.PER_WORLD + 1)
+	# ajuste automatico: sem bater fica um pouco mais dificil; batendo muito, mais facil
+	if phase_hits == 0:
+		Save.add_skill(sel, 0.04)
+	elif phase_hits >= 3:
+		Save.add_skill(sel, -0.06)
+	adapt = Save.skill(sel)
+	if lives < MAX_LIVES:
+		lives += 1
+	Save.save()
+	card.open("Fase %d completa!" % (phase + 1), bits, phase_apples, goal)
+	_burst(Vector2(HERO_X, 420), Color(1, 0.9, 0.3), 24, 420.0)
+	Events.phase_cleared.emit(phase)
+	if autotest:
+		print("AUTOTEST fase ", phase + 1, " ok batidas=", phase_hits, " macas=", phase_apples, "/", goal, " vel=", int(speed), " ajuste=", snappedf(adapt, 0.01))
+
+
+func _update_clear(delta: float) -> void:
+	clear_t += delta
+	speed = move_toward(speed, 320.0, 400.0 * delta)
+	finish_node.position.x -= speed * delta
+	_hero_physics(delta)
+	director.update(delta, speed, {"rect": _hero_rect(), "center": _hero_center(), "collide": false, "smash": false, "playing": false})
+	_animate_hero(delta, speed)
+	hud.tick(delta)
+	card.update(delta)
+	if clear_t < 3.6 and not (clear_t > 1.8 and Input.is_action_just_pressed("jump")):
+		return
+	card.close()
+	if super_t > 0.0:
+		super_t = 0.0
+		Events.star_ended.emit()
+	if phase + 1 >= Worlds.TOTAL:
+		_win_game()
+		return
+	_open_screen(map)
+	hud.visible = false
+	world.shadow.visible = false
+	map.open_travel(sel, phase, phase + 1)
+
+
+func _win_game() -> void:
+	var first := Save.wins(sel) == 0
+	Save.player(sel)["wins"] = Save.wins(sel) + 1
+	Events.game_won.emit(sel)
+	var sc := int(score)
+	new_record = Save.add_game(sel, sc, phase + 1)
+	Events.run_ended.emit({"player": sel, "score": sc, "phase": phase + 1, "new_record": new_record, "won": true})
+	pet.stop()
+	hud.visible = false
+	world.shadow.visible = false
+	_open_screen(ending)
+	ending.open(sel, sc, Save.total_stars(sel), Worlds.TOTAL * 3, first)
+	if autotest:
+		print("AUTOTEST venceu o jogo: pontos=", sc, " estrelas=", Save.total_stars(sel))
+		if "--immortal" in OS.get_cmdline_user_args():
+			get_tree().quit()
+
+
+## Gelo e gelatina: nao machucam, mudam o movimento do heroi.
+func _on_zone(o) -> void:
+	if state != State.PLAY:
+		return
+	if o.zone == "ice" and on_ground:
+		if ice_t <= 0.0:
+			Sound.play("zip")
+		ice_t = 0.25
+	elif o.zone == "jelly" and not o.used and hero_vy >= 0.0:
+		o.used = true
+		hero_vy = -1296.0
+		on_ground = false
+		ducking = false
+		Sound.play("jump")
+		Sound.play("zip")
+		_burst(Vector2(HERO_X, GROUND_Y - 30.0), Color(0.6, 1.0, 0.6), 10, 260.0)
+
+
+## No Espaco a gravidade e menor (menos durante o chefao, para a luta ser igual nos tres mundos).
+func _low_gravity() -> bool:
+	return adventure and world.biome == 4 and not boss.active and boss_cycle < 0
+
+
+func _hero_physics(delta: float) -> void:
+	if on_ground:
+		return
+	var g := GRAVITY * (0.72 if _low_gravity() else 1.0)
+	if Input.is_action_pressed("duck") and state == State.PLAY:
+		g *= 1.6
+	hero_vy += g * delta
+	hero_y += hero_vy * delta
+	if hero_y >= 0.0:
+		hero_y = 0.0
+		hero_vy = 0.0
+		on_ground = true
+		_burst(Vector2(HERO_X - 10.0, GROUND_Y), Color(0.9, 0.8, 0.6), 6, 160.0)
+		Events.hero_landed.emit()
+
+
+func _toast(txt: String) -> void:
+	toast_label.text = txt
+	toast_t = 3.2
+
+
+func _on_sticker(id: String, player: int) -> void:
+	for a in Achievements.LIST:
+		if a["id"] == id:
+			_toast("Nova figurinha de %s: %s!" % [Players.name_of(player), a["name"]])
+			return
+
+
+func _open_board() -> void:
+	state = State.BOARD
+	menu.close()
+	board.open()
+
+
+func _update_board() -> void:
+	if board.update():
+		_show_menu()
+
+
+func _update_over(delta: float) -> void:
+	over_t += delta
+	if demo and over_t > 1.5:
+		_start_demo()
+		return
+	speed = move_toward(speed, 0.0, 500.0 * delta)
+	_animate_hero(delta, 0.0)
+	if over_t > 0.8:
+		if run_mode == "relay":
+			if Input.is_action_just_pressed("jump"):
+				_relay_next()
+			elif Input.is_action_just_pressed("duck"):
+				_show_menu()
+		elif Input.is_action_just_pressed("jump"):
+			# aventura: volta ao comeco do mundo, ou direto a fase do chefao
+			var again := phase if Worlds.is_boss(phase) else phase - phase % Worlds.PER_WORLD
+			_start_game(last_mode, again if adventure else 0)
+		elif Input.is_action_just_pressed("duck"):
+			_show_menu()
+
+
+# ============================================================ jogo (corrida)
+
+func _hero_center() -> Vector2:
+	return Vector2(HERO_X, GROUND_Y + hero_y - (55.0 if ducking else 80.0))
+
+
+func _hero_rect() -> Rect2:
+	var k: float = cfg.hit_scale
+	var h := (108.0 if ducking else 150.0) - (1.0 - k) * 36.0
+	var bottom := GROUND_Y + hero_y
+	var w := (84.0 if mounted else 56.0) * k
+	return Rect2(HERO_X - w / 2.0, bottom - h, w, h)
+
+
+func _autopilot() -> void:
+	var jump := false
+	var duck := false
+	for o in director.obstacles:
+		if o.dead or o.x < HERO_X - 60.0 or o.high or o.zone != "":
+			continue
+		var d: float = o.x - HERO_X
+		var closing: float = speed + o.vx_extra
+		if o.fly and not o.low:
+			if d < closing * 0.6 and d > -80.0:
+				duck = true
+		elif d < closing * 0.40 and d > 0.0 and on_ground:
+			jump = true
+		break
+	if jump:
+		Input.action_press("jump")
+	else:
+		Input.action_release("jump")
+	if duck:
+		Input.action_press("duck")
+	else:
+		Input.action_release("duck")
+
+
+func _update_play(delta: float) -> void:
+	if (autotest and not fuzz) or demo:
+		_autopilot()
+	if not adventure or phase_t < (BOSS_AT if Worlds.is_boss(phase) else PHASE_TIME):
+		play_time += delta
+	dtime = play_time * cfg.ease
+	dphase = int(dtime / PHASE_TIME)
+	if not adventure:
+		_check_phase()
+	if not adventure and not boss.active and boss_cycle != phase / 5 and phase % 5 == 4 and play_time - float(phase) * PHASE_TIME >= 14.0 and not director.raining():
+		_start_boss()
+	# sobe rapido ate ~150 s e depois continua subindo devagar ate o fim da aventura
+	var target: float = (380.0 + minf(dtime, 150.0) * 2.9 + clampf(dtime - 150.0, 0.0, 270.0) * 0.35) * cfg.speed_mult * lerpf(1.0, adapt, 0.5)
+	if sprinting:
+		target *= 1.12
+	speed = move_toward(speed, target, 160.0 * delta)
+	ice_t -= delta
+	var sp := speed * (1.3 if super_t > 0.0 else 1.0) * (1.25 if ice_t > 0.0 else 1.0)
+	if boss.active:
+		challenge.update(delta, sp)
+	score += sp * delta * 0.03
+	if play_time > 7.0:
+		hud.hide_tip()
+
+	# entrada
+	if Input.is_action_just_pressed("jump"):
+		jump_buf = 0.0 if challenge.eats_jump() else 0.14
+	jump_buf -= delta
+	ducking = on_ground and Input.is_action_pressed("duck")
+	if jump_buf > 0.0 and on_ground:
+		hero_vy = JUMP_V * (1.12 if mounted else 1.0) * (0.9 if _low_gravity() else 1.0)
+		on_ground = false
+		jump_buf = 0.0
+		ducking = false
+		Events.hero_jumped.emit()
+		_burst(Vector2(HERO_X - 10.0, GROUND_Y), Color(0.9, 0.8, 0.6), 5, 140.0)
+
+	# fisica do heroi
+	_hero_physics(delta)
+
+	# poderes e invulnerabilidade
+	if invul > 0.0:
+		invul -= delta
+	if super_t > 0.0:
+		super_t -= delta
+		if super_t <= 0.0:
+			invul = 1.0
+			aura_node.visible = false
+			Events.star_ended.emit()
+		else:
+			var hc := _hero_center()
+			var p := _grab_particle()
+			p.node.position = hc + Vector2(-26.0, randf_range(-20.0, 20.0))
+			p.node.modulate = Color.from_hsv(fmod(t * 1.7 + randf() * 0.2, 1.0), 0.75, 1.0)
+			p.node.scale = Vector2.ONE * randf_range(0.7, 1.4)
+			p.vel = Vector2(-260.0, randf_range(-70.0, 70.0))
+			p.life = 0.5
+			p.max_life = 0.5
+			p.grav = 0.0
+
+	if lives == 1 and state == State.PLAY:
+		beat_t -= delta
+		if beat_t <= 0.0:
+			beat_t = 0.9
+			Events.low_life_beat.emit()
+	director.time = t
+	director.dphase = dphase
+	director.dtime = dtime
+	director.biome = world.biome
+	director.lives = lives
+	director.wld = mini(phase / Worlds.PER_WORLD, Worlds.COUNT - 1)
+	director.adapt = adapt
+	director.air_k = 1.25 if _low_gravity() else 1.0
+	director.shield = shield
+	var run_apples := int(Progress.run.get("apples", 0))
+	director.want_pet = pet_avail and not pet_on and run_apples >= PET_MIN_APPLES
+	director.want_mount = mount_avail and not mounted and run_apples >= MOUNT_MIN_APPLES
+	var hero_info := {
+		"rect": _hero_rect(),
+		"center": _hero_center(),
+		"collide": cfg.collisions and state == State.PLAY and (invul <= 0.0 or super_t > 0.0),
+		"smash": super_t > 0.0,
+		"playing": state == State.PLAY,
+	}
+	if boss.active:
+		boss.update(delta, sp)
+	if pet_on:
+		pet.update(delta, hero_y, sp, t)
+		hero_info["pet_center"] = pet.center()
+	director.update(delta, sp, hero_info)
+	_animate_hero(delta, sp)
+	if adventure:
+		_update_phase(delta, sp)
+		if state != State.PLAY:
+			return
+	hud.update_stats(lives, score, mult, (super_t / super_len) if super_t > 0.0 else 0.0, t, int(Progress.run.get("apples", 0)))
+	if run_mode == "daily":
+		goal_t -= delta
+		if goal_t <= 0.0:
+			goal_t = 0.3
+			var q: Dictionary = Quests.today()
+			hud.set_goal("Desafio: %s  (%d/%d)%s" % [Quests.today_text(), Progress.quest_progress(), int(q["goal"]), "  FEITO!" if Progress.quest_done_today(sel) else ""])
+
+	hud.tick(delta)
+
+
+func _animate_hero(delta: float, sp: float) -> void:
+	if hero.is_empty():
+		return
+	var rt: Node2D = hero["root"]
+	var hs: float = Players.hero_scale(sel)
+	var sup := 1.22 if super_t > 0.0 else 1.0
+	run_t += delta * (6.0 + sp / 60.0)
+	rt.scale = rt.scale.lerp(Vector2(hs * sup, hs * sup), minf(1.0, 15.0 * delta))
+	rt.position = Vector2(HERO_X, GROUND_Y + hero_y)
+	var pose := "stand"
+	if state == State.OVER:
+		pose = "stand"
+	elif stumble_t > 0.0:
+		stumble_t -= delta
+		pose = "slide"
+	elif not on_ground:
+		pose = "jump"
+	elif ducking:
+		pose = "duck"
+	else:
+		pose = "run%d" % (int(run_t * 0.9) % Avatars.RUN_N)
+	if mounted:
+		match pose:
+			"stand":
+				pose = "mstand"
+			"slide":
+				pose = "mhit"
+			"jump":
+				pose = "mjump"
+			"duck":
+				pose = "mduck"
+			_:
+				pose = "m%d" % (int(run_t * 1.2) % Avatars.MOUNT_N)
+	Avatars.set_pose(hero, pose, sel)
+	Avatars.tick_costumes(hero, t)
+	if invul > 0.0 and super_t <= 0.0:
+		rt.visible = int(t * 16.0) % 2 == 0
+	else:
+		rt.visible = true
+	if shield_node != null:
+		shield_node.visible = shield
+		if shield:
+			shield_node.position = rt.position + Vector2(0, -80.0)
+			var sc2 := 1.0 + 0.05 * sin(t * 9.0)
+			shield_node.scale = Vector2(sc2, sc2)
+	# sombra
+	var lift := clampf(-hero_y / 220.0, 0.0, 1.0)
+	world.shadow.scale = Vector2(1.0 - 0.45 * lift, 1.0 - 0.45 * lift)
+	world.shadow.modulate.a = 1.0 - 0.5 * lift
+	if aura_node != null and super_t > 0.0:
+		aura_node.visible = true
+		aura_node.position = rt.position + Vector2(0, -82.0)
+		var ap := 1.0 + 0.12 * sin(t * 12.0)
+		aura_node.scale = Vector2(ap, ap)
+		if super_t < 1.8:
+			aura_node.visible = int(t * 10.0) % 2 == 0
+	elif aura_node != null:
+		aura_node.visible = false
+
+
+# ----------------------------------------------------------- criar objetos
+
+func _set_mult(m: int) -> void:
+	if m == mult:
+		return
+	mult = m
+	Events.combo_changed.emit(mult)
+
+
+func _lose_apples() -> void:
+	var have := int(Progress.run.get("apples", 0))
+	if have <= 0 or run_mode == "practice":
+		return
+	var n := mini(have, clampi(ceili(float(have) * 0.2), 3, 15))
+	Progress.lose_apples(n)
+	director.scatter_apples(_hero_center(), n)
+	Events.apples_lost.emit(n)
+	hud.toast("-%d maçã%s: pegue de volta!" % [n, "" if n == 1 else "s"], 1.8)
+
+
+func _hit() -> void:
+	streak = 0
+	phase_hits += 1
+	if autotest:
+		var near := ""
+		for o in director.obstacles:
+			if absf(o.x - HERO_X) < 130.0:
+				near += "%s " % o.kind
+		print("AUTOTEST bateu fase=", phase + 1, " t=", snappedf(phase_t, 0.1), " em ", near, "chefao=", boss.active)
+	_set_mult(1)
+	_lose_apples()
+	# quem protege some no lugar da vida: primeiro a montaria, depois o escudo, depois o companheiro
+	if mounted:
+		mounted = false
+		invul = 1.4
+		stumble_t = 0.4
+		shake = 0.3
+		Events.helper_lost.emit("mount")
+		_burst(_hero_center(), Color(1.0, 0.92, 0.5), 16, 320.0)
+		_banner("Orion foi embora! Pegue outro!", 1.8)
+		return
+	if shield:
+		shield = false
+		invul = 1.0
+		shake = 0.2
+		Events.shield_broken.emit()
+		_burst(_hero_center(), Color(0.6, 0.9, 1.0), 16, 320.0)
+		_banner("O escudo salvou!", 1.2)
+		return
+	if pet_on:
+		pet_on = false
+		pet.stop()
+		invul = 1.4
+		stumble_t = 0.4
+		shake = 0.3
+		Events.helper_lost.emit("pet")
+		_burst(_hero_center(), Color(1.0, 0.8, 0.5), 14, 300.0)
+		_banner("Totó fugiu! Pegue de novo!", 1.8)
+		return
+	if not (autotest and "--immortal" in OS.get_cmdline_user_args()):
+		lives -= 1
+	invul = cfg.invul
+	stumble_t = 0.5
+	shake = 0.35
+	speed *= 0.6
+	Events.hit_taken.emit(lives)
+	_burst(_hero_center(), Color(1, 0.9, 0.4), 12, 280.0)
+	if lives <= 0:
+		_game_over()
+
+
+
+func _collect(it) -> void:
+	if state != State.PLAY:
+		return
+	var pos := Vector2(it.x, it.y)
+	if it.kind == 0:
+		streak += 1
+		phase_apples += 1
+		var nm := mini(1 + streak / 8, 4)
+		if nm != mult:
+			_set_mult(nm)
+			_banner("Combo x%d!" % mult, 1.0)
+		score += 10.0 * float(mult)
+		Events.apple_collected.emit(mult)
+		_burst(pos, Color(1, 0.4, 0.4), 5, 200.0)
+	elif it.kind == 1:
+		if lives < MAX_LIVES:
+			lives += 1
+		score += 25.0
+		Events.heart_collected.emit()
+		_burst(pos, Color(1, 0.4, 0.6), 12, 260.0)
+		_banner("+1 vida!")
+	elif it.kind == 3:
+		shield = true
+		score += 25.0
+		Events.shield_collected.emit()
+		_burst(pos, Color(0.6, 0.9, 1.0), 14, 280.0)
+		_banner("Escudo!")
+	elif it.kind == 4:
+		pet_on = true
+		pet.start()
+		score += 15.0
+		Events.helper_gained.emit("pet")
+		_burst(pos, Color(1.0, 0.8, 0.5), 14, 280.0)
+		_banner("Totó chegou!", 1.6)
+	elif it.kind == 5:
+		mounted = true
+		Progress.set_mounted(true)
+		score += 30.0
+		Events.helper_gained.emit("mount")
+		_burst(pos, Color(1.0, 0.92, 0.5), 16, 300.0)
+		_banner("Orion chegou!", 1.6)
+	elif it.kind == 6:
+		challenge.bucket_taken()
+		score += 20.0
+		Sound.play("shield")
+		_burst(pos, Color(0.4, 0.75, 1.0), 14, 300.0)
+	else:
+		super_len = SUPER_TIME * maxf(0.6, 1.0 - 0.1 * float(dphase / 5))
+		super_t = super_len
+		score += 50.0
+		Events.star_started.emit()
+		_flash(Color(1.0, 0.95, 0.6))
+		_burst(pos, Color(1, 0.9, 0.3), 18, 360.0)
+		_banner("Superpoder!")
+
+
+func _banner(txt: String, dur: float = 1.4) -> void:
+	hud.show_banner(txt, dur)
+
+
+func _flash(col: Color) -> void:
+	fade.visible = true
+	fade.color = Color(col.r, col.g, col.b, 0.55)
+	var tw := create_tween()
+	tw.tween_property(fade, "color:a", 0.0, 0.5)
+	tw.tween_callback(_fade_hide)
+
+
+func _fade_hide() -> void:
+	if fade.color.a <= 0.01:
+		fade.visible = false
+
+
+func _check_phase() -> void:
+	if boss.active:
+		return   # a fase so muda depois da luta
+	var np := int(play_time / PHASE_TIME)
+	if np == phase:
+		return
+	phase = np
+	var b := phase % Biomes.count()
+	var tw := create_tween()
+	fade.visible = true
+	tw.tween_property(fade, "color:a", 0.92, 0.3)
+	tw.tween_callback(world.set_biome.bind(b))
+	tw.tween_property(fade, "color:a", 0.0, 0.5)
+	tw.tween_callback(_fade_hide)
+	# A cada volta de 5 fases ha menos vidas de bonus (nunca zero: pelo menos 1 a cada 3 fases).
+	var cyc := dphase / 5
+	if lives < MAX_LIVES and (cyc == 0 or phase % mini(cyc + 1, 3) == 0):
+		lives += 1
+	hud.set_phase_text("Fase %d: %s" % [phase + 1, Biomes.name_of(b)])
+	var lap := ""
+	if phase >= Biomes.count():
+		lap = "  (volta %d)" % (phase / Biomes.count() + 1)
+	_banner("Fase %d: %s!%s" % [phase + 1, Biomes.name_of(b), lap], 2.6)
+	Events.phase_changed.emit(phase, b)
+	director.start_rain(5.0)
+	hud.toast("Chuva de maçãs!", 3.0)
+
+
+# ---------------------------------------------------------------- particulas
+
+func _grab_particle() -> Part:
+	var p: Part = parts[part_i]
+	part_i = (part_i + 1) % parts.size()
+	p.node.visible = true
+	return p
+
+
+func _burst(pos: Vector2, col: Color, count: int, spd: float) -> void:
+	for i in count:
+		var p := _grab_particle()
+		p.node.position = pos
+		p.node.modulate = col
+		p.node.scale = Vector2.ONE * randf_range(0.5, 1.2)
+		var a := randf() * TAU
+		p.vel = Vector2(cos(a), sin(a)) * randf_range(0.3, 1.0) * spd
+		p.life = randf_range(0.35, 0.75)
+		p.max_life = p.life
+		p.grav = 700.0
+
+
+func _update_particles(delta: float) -> void:
+	for p in parts:
+		if p.life <= 0.0:
+			continue
+		p.life -= delta
+		if p.life <= 0.0:
+			p.node.visible = false
+			continue
+		p.vel.y += p.grav * delta
+		p.node.position += p.vel * delta
+		var k: float = p.life / p.max_life
+		p.node.modulate.a = k
+		p.node.scale = Vector2.ONE * (0.4 + 0.8 * k)

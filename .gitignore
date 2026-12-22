@@ -1,0 +1,33 @@
+# Godot / build
+.godot/
+android/
+build/
+__pycache__/
+.DS_Store
+*.apk
+*.aab
+
+# Chaves e senhas
+*.keystore
+*.jks
+*.pass
+*.env
+
+# Dados pessoais da familia: rostos, nomes e falas com nomes. Nao publicar.
+fotos/*
+!fotos/LEIA-ME.txt
+personagens/
+montaria/
+arte-nova/
+data/players.gd
+data/players.gd.uid
+voz/start_*
+voz/record_*
+voz/over_*
+voz-amostras/
+voz-macos-backup/
+versao-anterior/
+ARTES.md
+PLANO.md
+tools/gerar_vozes.sh
+tools/vozes_openrouter.py
