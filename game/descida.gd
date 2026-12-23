@@ -21,8 +21,10 @@ const FAR := 15.0
 const LANE := 345.0
 const HALF := 560.0        # meia largura da pista
 
-## encaixe do heroi no assento: [escala do assento, altura do heroi]
-const SEAT := {"tras_treno": [0.92, 98.0], "tras_boia": [1.18, 56.0], "tras_nuvem": [1.06, 36.0]}
+## encaixe do heroi no assento: [escala do assento, altura do heroi, corte]
+## corte: nas pecas de uma imagem so, a parte de baixo (a partir desta fracao) volta por cima do heroi
+const SEAT := {"tras_treno": [0.92, 98.0], "tras_boia": [1.18, 56.0], "tras_nuvem": [1.06, 36.0],
+	"p_dragaobarco": [1.65, 70.0, 0.66], "p_bandeja": [1.6, 62.0, 0.66]}
 const THEMES := {
 	"rio": {"name": "Descida do Rio!", "biome": 6, "back": "amazonia_longe", "ride": "tras_boia", "side": "lado_rio", "kind": 0,
 		"sky": [Color("36b3c9"), Color("e2fbd2")], "track": Color("2aa5d8"), "line": Color("8fe6ff"), "out": Color("7fd062"), "dark": Color("4fae4c"), "edge": Color("f3dca0"),
@@ -33,6 +35,12 @@ const THEMES := {
 	"ceu": {"name": "Descida do Arco-íris!", "biome": 8, "back": "reino_longe", "ride": "tras_nuvem", "side": "lado_ceu", "kind": 2,
 		"sky": [Color("3f74ec"), Color("ffd9f2")], "track": Color("ffffff"), "line": Color("ffffff"), "out": Color("ffffff"), "dark": Color("c3c6f5"), "edge": Color("ffd766"),
 		"obs": ["teacup", "pumpkin", "hat", "raio"]},
+	"china": {"name": "Descida do Dragão!", "biome": 7, "back": "china_longe", "ride": "p_dragaobarco", "side": "p_pagode", "kind": 0,
+		"sky": [Color("4fa3e0"), Color("ffe9c0")], "track": Color("2f9fb0"), "line": Color("9ce8e0"), "out": Color("8fc468"), "dark": Color("5f9e4c"), "edge": Color("d9534a"),
+		"obs": ["p_carpa", "p_porcelana", "p_tambor", "p_lotus"]},
+	"restaurante": {"name": "Descida da Calda!", "biome": 5, "back": "restaurante_longe", "ride": "p_bandeja", "side": "p_panquecas", "kind": 0,
+		"sky": [Color("4aa8f0"), Color("fff3d6")], "track": Color("8a4a24"), "line": Color("c98a4c"), "out": Color("ffd9a0"), "dark": Color("f2b76a"), "edge": Color("fff6e8"),
+		"obs": ["p_hamburguer", "p_milkshake", "p_almondega", "p_ketchup"]},
 }
 const SHADER := """shader_type canvas_item;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
@@ -321,15 +329,28 @@ func _dress() -> void:
 	var k: float = SEAT[ride][0]
 	var tex: Texture2D = load("res://cenarios/%s.png" % ride)
 	var y := 14.0 - tex.get_height() * k * 0.5
-	_ride.visible = ride != "tras_treno"
-	_front.texture = tex if ride == "tras_treno" else load("res://cenarios/%s_frente.png" % ride)
-	_front.scale = Vector2(k, k)
-	_front.position = Vector2(0, y)
-	_ride.texture = _front.texture if ride == "tras_nuvem" else tex
 	_ride.flip_h = ride == "tras_nuvem"          # nuvem: outra camada fofa atras do heroi
-	_ride.scale = Vector2(k, k) * (0.94 if ride == "tras_nuvem" else 1.0)
-	_ride.position = Vector2(0, y - (34.0 if ride == "tras_nuvem" else 0.0))
 	_ride.modulate = Color(0.88, 0.88, 1.0) if ride == "tras_nuvem" else Color.WHITE
+	_front.scale = Vector2(k, k)
+	if SEAT[ride].size() > 2:   # peca unica: inteira atras, a borda de baixo de novo na frente
+		var h := float(tex.get_height())
+		var cut := roundf(h * float(SEAT[ride][2]))
+		var lip := AtlasTexture.new()
+		lip.atlas = tex
+		lip.region = Rect2(0, cut, tex.get_width(), h - cut)
+		_ride.visible = true
+		_ride.texture = tex
+		_ride.scale = Vector2(k, k)
+		_ride.position = Vector2(0, y)
+		_front.texture = lip
+		_front.position = Vector2(0, y + cut * 0.5 * k)
+	else:
+		_ride.visible = ride != "tras_treno"
+		_front.texture = tex if ride == "tras_treno" else load("res://cenarios/%s_frente.png" % ride)
+		_front.position = Vector2(0, y)
+		_ride.texture = _front.texture if ride == "tras_nuvem" else tex
+		_ride.scale = Vector2(k, k) * (0.94 if ride == "tras_nuvem" else 1.0)
+		_ride.position = Vector2(0, y - (34.0 if ride == "tras_nuvem" else 0.0))
 	var star: bool = _th["kind"] == 2
 	_spray.texture = preload("res://mapa/estrela.png") if star else _drop()
 	_spray.scale_amount_min = 0.14 if star else 0.25
@@ -377,10 +398,14 @@ func _add(kind: String, x: float, z: float, h: float = 0.0) -> void:
 		"rampa", "side", "portao", "raio":
 			n = _pic(_th["side"] if kind == "side" else kind)
 			sc = {"rampa": 1.1, "side": 2.6, "portao": 3.0, "raio": 1.3}[kind]
+		_ when kind.begins_with("p_"):
+			n = _pic(kind)
+			sc = 220.0 / float((n as Sprite2D).texture.get_width())
 		_:
 			n = _shape(func(c: CanvasItem) -> void: Art.obstacle(c, kind))
 			sc = 2.3
 	if kind == "side":
+		sc *= 277.0 / float((n as Sprite2D).texture.get_height())   # todos os enfeites na mesma altura
 		sc *= randf_range(0.80, 1.25)
 		(n as Sprite2D).flip_h = randf() < 0.5
 	if not kind in ["maca", "rampa", "portao"]:   # sombra no chao, atras da peca

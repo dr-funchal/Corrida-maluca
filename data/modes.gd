@@ -3,12 +3,14 @@ extends RefCounted
 ## "descida" (ladeira vista de tras, na fase do mesmo tema; bater custa maca e vida).
 
 const MID := {0: "voo", 1: "fuga", 2: "voo", 3: "fuga", 5: "voo", 6: "fuga", 7: "fuga", 8: "voo",
-	10: "voo", 11: "fuga", 12: "descida", 13: "fuga", 15: "fuga", 16: "descida", 17: "voo", 18: "descida"}
+	10: "voo", 11: "fuga", 12: "descida", 13: "fuga", 15: "fuga", 16: "descida", 17: "descida", 18: "descida"}
+## segundo modo da fase (ponto em que comeca): o Restaurante tem a fuga e, mais adiante, a descida
+const LATE := {15: 0.8}
 const AT := 0.5          # ponto da fase em que o modo comeca (o relogio da fase para enquanto ele dura)
 const AT_CITY := 0.6     # na Cidade, so depois do portal
 
 ## fase (a partir de 0) -> tema da descida (tabela em game/descida.gd)
-const DESCENT := {12: "neve", 16: "rio", 18: "ceu"}
+const DESCENT := {12: "neve", 15: "restaurante", 16: "rio", 17: "china", 18: "ceu"}
 
 
 static func length(kind: String, ease: float) -> float:

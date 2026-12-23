@@ -161,6 +161,7 @@ var voo: Voo                  # modos de jogo no meio da fase (data/modes.gd)
 var fuga: Fuga
 var descida: Descida
 var mid_st := 0               # modo da fase: 0 ainda nao, 1 acontecendo, 2 ja foi
+var late_done := false        # o segundo modo da fase (Modes.LATE) ja comecou
 var portal: Sprite2D          # Cidade do Outro Lado: atravessado na metade da fase
 var portal_st := 0            # 0 ainda nao, 1 chegando, 2 atravessado
 var clear_t := 0.0
@@ -1063,6 +1064,7 @@ func _on_descent_end(clean: bool) -> void:
 
 func _stop_modes() -> void:
 	mid_st = 0
+	late_done = false
 	voo.stop()
 	fuga.stop()
 
@@ -1215,6 +1217,10 @@ func _update_phase(delta: float, sp: float) -> void:
 	phase_t = minf(phase_t + delta, length)
 	if mid_st == 0 and Modes.MID.has(phase) and phase_t > length * (Modes.AT_CITY if world.biome == Biomes.CITY else Modes.AT) and not portal.visible and portal_st != 1 and not director.raining():
 		_start_mid()
+		return
+	if mid_st == 2 and not late_done and Modes.LATE.has(phase) and phase_t > length * float(Modes.LATE[phase]) and not fuga.active and not director.raining():
+		late_done = true
+		_start_descent()
 		return
 	world.storm_on = world.biome == 1 and fmod(phase_t, 18.0) > 7.0 and fmod(phase_t, 18.0) < 14.0
 	if world.biome == Biomes.WINTER:
