@@ -10,6 +10,8 @@ const HERO_X := 270.0
 const FAR := 0.62           # vantagem maxima
 const GATE := 1.12          # tamanho do arco
 const CAM := 190.0          # a camera recua para o monstro caber na tela
+## altura de cada monstro na tela (cenarios/m_<id>_<0..3>.png, de tools/recortar_monstros.gd)
+const HEIGHT := {"robo": 340.0, "dragao": 310.0, "golem": 355.0, "fera": 355.0, "bola": 330.0, "mansao": 340.0, "tv": 350.0}
 
 var active := false
 var dist := 1.0             # 1 longe .. 0 pegou
@@ -28,7 +30,7 @@ var _big: Sprite2D
 var _gate: Sprite2D
 var _bars: Sprite2D
 var _frames: Array = []
-var _rolls := false
+var _kind := ""
 var _step := 0.0
 var _squash := 0.0
 var _size := 1.0
@@ -52,23 +54,25 @@ func setup(obs_root: Node2D, fx_root: Node2D, director) -> void:
 	obs_root.add_child(_gate)
 
 
-## frames: imagens do monstro (olhando para a esquerda se 'flip'); rolls: rola em vez de correr.
-func start(length: float, ease: float, hard: float, frames: Array, flip: bool, rolls: bool) -> void:
+## kind: qual monstro (chave de HEIGHT). Cada um tem 4 quadros correndo para a direita.
+func start(length: float, ease: float, hard: float, kind: String) -> void:
 	active = true
 	chasing = true
 	_len = length
 	_ease = ease
 	_hard = hard
-	_frames = frames
-	_rolls = rolls
-	_big.texture = frames[0]
-	_big.flip_h = flip
-	_size = 350.0 / float(frames[0].get_height())
-	_big.modulate = Color.WHITE
+	_kind = kind
+	_frames.clear()
+	for k in 4:
+		_frames.append(load("res://cenarios/m_%s_%d.png" % [kind, k]))
+	_big.texture = _frames[0]
+	_size = HEIGHT[kind] / float(_frames[0].get_height())
+	_big.modulate = Color(1.75, 1.6, 1.75) if kind == "mansao" else Color.WHITE   # roxo no escuro: precisa de brilho
 	_big.visible = true
 	_big.rotation = 0.0
 	_st = "run"
 	_t = 0.0
+	_step = 0.0
 	dist = 1.15
 	_drop = 0.0
 	_squash = 0.0
@@ -76,7 +80,7 @@ func start(length: float, ease: float, hard: float, frames: Array, flip: bool, r
 	_gate.visible = false
 	_bars.visible = false
 	_director.rush = true
-	Sound.play("grito" if not rolls else "trovao")
+	Sound.play("trovao" if kind == "bola" else "grito")
 
 
 func stop() -> void:
@@ -146,24 +150,25 @@ func _chase(delta: float, sp: float) -> void:
 func _draw_all(delta: float, sp: float) -> void:
 	_step += delta * (5.0 + sp / 160.0)
 	_squash = move_toward(_squash, 0.0, delta * 1.2)
-	var hop := absf(sin(_step))
-	var x := lerpf(HERO_X - 170.0, -230.0, clampf(dist, 0.0, 1.5))
+	var x := lerpf(HERO_X - 110.0, -170.0, clampf(dist, 0.0, 1.5))
 	if not chasing:
 		x = minf(x, _gate_x - 150.0)
-	if _frames.size() > 1:
-		_big.texture = _frames[int(_step * 0.8) % _frames.size()]
+	# um ciclo de 4 quadros = duas passadas (o monstro sobe nos quadros 1 e 3)
+	_big.texture = _frames[int(_step / (PI * 0.5)) % 4]
 	var near := clampf(1.0 - dist, 0.0, 1.0)
 	var k := _size * (1.0 + 0.10 * near)
 	var h := float(_big.texture.get_height()) * k
-	if _rolls:
-		_big.rotation += sp / 190.0 * delta if chasing else 0.0
-		_big.scale = Vector2(k, k)
-		_big.position = Vector2(x, GROUND_Y + 10.0 - h * 0.5 - hop * 8.0)
-	else:
-		_big.rotation = (0.06 + 0.10 * near) * (1.0 if chasing else -0.6) + sin(_step) * 0.05
-		_big.scale = Vector2(k * (1.0 - 0.35 * _squash), k * (1.0 + 0.04 * hop + 0.12 * _squash))
-		_big.position = Vector2(x, GROUND_Y + 14.0 - h * 0.5 - hop * 26.0)
-	if chasing and int(_step / PI) != int((_step - delta * (5.0 + sp / 160.0)) / PI):
+	var lift := absf(sin(_step)) * 14.0
+	var lean := 0.04 * near * (1.0 if chasing else -1.5)
+	if _kind == "mansao":   # nao tem pernas: flutua
+		lift = 34.0 + sin(_step * 0.5) * 16.0
+	elif _kind == "bola":   # o rosto fica em pe; a bola so quica
+		lift = absf(sin(_step)) * 18.0
+		lean = sin(_step * 0.5) * 0.05
+	_big.rotation = lean
+	_big.scale = Vector2(k * (1.0 - 0.35 * _squash), k * (1.0 + 0.12 * _squash))
+	_big.position = Vector2(x, GROUND_Y + 14.0 - h * 0.5 - lift)
+	if chasing and _kind != "mansao" and int(_step / PI) != int((_step - delta * (5.0 + sp / 160.0)) / PI):
 		Sound.play("land")
 	_gate.position = Vector2(_gate_x, GROUND_Y + 16.0 - float(_gate.texture.get_height()) * GATE * 0.5)
 	_bars.position = Vector2(_gate_x, GROUND_Y + 12.0 - 126.0 - (1.0 - _drop * _drop) * 250.0)

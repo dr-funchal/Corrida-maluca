@@ -1048,24 +1048,19 @@ func _start_mid() -> void:
 		_banner("Voo livre!", 1.6)
 		hud.toast("Segure para cima: sobe. Solte: desce!", 3.5)
 		return
-	var frames: Array = []
-	var flip := true
-	var rolls := false
+	var monster := ""
 	match world.biome:
 		2:
-			frames = [load("res://cenarios/bolaneve.png")]
-			rolls = true
+			monster = "bola"
 		Biomes.MANSION:
-			frames = [load("res://cenarios/susto_1.png")]
-			flip = false
-			world.dark.set_level(0.45)
+			monster = "mansao"
+			world.dark.set_level(0.2)
 		Biomes.CITY:
-			frames = [load("res://cenarios/chuvisco.png")]
+			monster = "tv"
 			world.other.king.visible = false   # agora ele esta atras do heroi
 		_:
-			for k in 3:
-				frames.append(load("res://chefes/%s_idle%d.png" % [Bosses.IDS[Bosses.idx(phase / 5)], k]))
-	fuga.start(secs, cfg.ease, adapt, frames, flip, rolls)
+			monster = Bosses.IDS[Bosses.idx(phase / 5)]
+	fuga.start(secs, cfg.ease, adapt, monster)
 	shake = 0.4
 	_banner("Fuja!", 1.6)
 	hud.toast("Não tropece: ele está atrás de você!", 3.2)
