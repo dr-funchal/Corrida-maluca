@@ -58,6 +58,13 @@ func _init() -> void:
 		_save(_cell(21, c, 4), MINE[c][1], "res://cenarios/%s.png" % MINE[c][0])
 	for b in BACKS:
 		_back(b[0], int(b[1] * k), int(b[2] * k))
+	# na folha estas pecas olham para o lado errado: os bichos tem de olhar para o personagem (esquerda)
+	# e os canhoes, atirar para a direita
+	for nm in ["cobra", "papagaio_voa", "ptero_voa", "eremita", "planta", "morcego_voa", "aguaviva", "baiacu", "canhao_agua", "canhao_bolas"]:
+		var path := "res://cenarios/%s.png" % nm
+		var pic := Image.load_from_file(path)
+		pic.flip_x()
+		pic.save_png(path)
 	quit()
 
 
@@ -149,6 +156,10 @@ func _back(id: String, y0: int, y1: int) -> void:
 	var hill := out.get_region(Rect2i(0, 0, mini(out.get_width(), h * 1280 / 300), h))
 	hill.resize(1280, 300, Image.INTERPOLATE_LANCZOS)   # horizonte das descidas
 	hill.save_png("res://cenarios/%s_ladeira.png" % id)
+	var cut := mini(out.get_width(), h * 1280 / 300)   # o meio da faixa, para o 2o trecho da descida
+	var hill2 := out.get_region(Rect2i((out.get_width() - cut) / 2, 0, cut, h))
+	hill2.resize(1280, 300, Image.INTERPOLATE_LANCZOS)
+	hill2.save_png("res://cenarios/%s_ladeira2.png" % id)
 	print(id, " ", out.get_size())
 # roupa de explorador: depois de recortar, copie para onde o guarda-roupa procura:
 #   ex_chapeu_frente -> icones/explorador.png, ex_chapeu_lado -> cenarios/v_explorador.png, chicote -> icones/chicote.png

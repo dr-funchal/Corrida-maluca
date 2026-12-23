@@ -39,26 +39,52 @@ const THEMES := {
 		"obs": ["teacup", "pumpkin", "hat", "raio"]},
 	"china": {"name": "Descida do Dragão!", "biome": 7, "back": "china_longe", "ride": "p_dragaobarco", "side": "p_pagode", "kind": 0,
 		"sky": [Color("4fa3e0"), Color("ffe9c0")], "track": Color("2f9fb0"), "line": Color("9ce8e0"), "out": Color("8fc468"), "dark": Color("5f9e4c"), "edge": Color("d9534a"),
+		"sides": [["p_pagode", "p_lotus"], ["p_porcelana", "p_lotus", "p_tambor"], ["p_pagode", "p_tambor", "p_porcelana"]],
 		"obs": ["p_carpa", "p_porcelana", "p_tambor", "p_lotus"]},
 	"restaurante": {"name": "Descida da Calda!", "biome": 5, "back": "restaurante_longe", "ride": "p_bandeja", "side": "p_panquecas", "kind": 0,
 		"sky": [Color("4aa8f0"), Color("fff3d6")], "track": Color("8a4a24"), "line": Color("c98a4c"), "out": Color("ffd9a0"), "dark": Color("f2b76a"), "edge": Color("fff6e8"),
+		"sides": [["p_panquecas", "p_milkshake"], ["p_hamburguer", "p_ketchup", "p_milkshake"], ["p_panquecas", "p_hamburguer", "p_ketchup"]],
 		"obs": ["p_hamburguer", "p_milkshake", "p_almondega", "p_ketchup"]},
 	"pirata": {"name": "Descida da Cachoeira!", "biome": 13, "back": "piratas_ladeira", "ride": "p_barco", "side": "bautesouro", "kind": 0,
 		"sky": [Color("3fa9f0"), Color("dff6ff")], "track": Color("22a0cc"), "line": Color("8fe6ff"), "out": Color("f2d08a"), "dark": Color("d9b060"), "edge": Color("ffffff"),
+		"sides": [["barril", "carangueijo", "p_rocha", "p_toco", "papagaio_voa"], ["p_barco", "ancora", "balas", "barril", "papagaio_voa"], ["p_barco", "bautesouro", "p_barril", "balas", "carangueijo"]],
+		"gate": "p_barco",
+		"later": [
+			{"sky": [Color("2f8fd8"), Color("fff0c8")], "out": Color("f4c878"), "dark": Color("d29a50"), "tint": Color("ffffff"), "back": "piratas_ladeira2"},
+			{"sky": [Color("3a3f8f"), Color("ff9f6a")], "out": Color("d99a70"), "dark": Color("a86a58"), "tint": Color("ffc0a0"), "back": "piratas_ladeira"}],
 		"obs": ["p_rocha", "p_barril", "p_redemoinho", "p_toco"]},
 	"mar": {"name": "Passeio da Tartaruga!", "biome": 14, "back": "mar_ladeira", "ride": "p_tartaruga", "side": "coral", "kind": 0, "spray": Color("dff8ff"),
 		"sky": [Color("0b6fb8"), Color("7fe0f0")], "track": Color("1c86b8"), "line": Color("7fdcf0"), "out": Color("e8d6a0"), "dark": Color("b89a68"), "edge": Color("f6e8c0"),
+		"sides": [["coral", "ostra", "ourico_mar", "p_coral"], ["aguaviva", "baiacu", "p_concha", "ancora", "p_coral"], ["coral", "eremita", "ostra", "bautesouro", "aguaviva"]],
+		"gate": "p_coral",
+		"later": [
+			{"sky": [Color("07508f"), Color("48c0d8")], "out": Color("c8d0a0"), "dark": Color("8a9a70"), "tint": Color("c0f0e0"), "back": "mar_ladeira2"},
+			{"sky": [Color("1a1c5e"), Color("3a78b8")], "out": Color("8a80b8"), "dark": Color("5a5488"), "tint": Color("a8a0f0"), "back": "mar_ladeira"}],
 		"obs": ["p_coral", "p_ancora", "p_medusa", "p_concha"]},
 	"mina": {"name": "O Carrinho da Mina!", "biome": 16, "back": "templo_ladeira", "ride": "p_carrinho", "side": "tocha", "kind": 1, "spray": Color("ffcf7a"),
 		"tint": Color(0.34, 0.27, 0.36), "sky": [Color("120a18"), Color("3a2430")], "track": Color("8a6a48"), "line": Color("4a3626"), "out": Color("4a3a40"), "dark": Color("2e2228"), "edge": Color("c99a4a"),
+		"sides": [["tocha", "coluna", "vaso_antigo", "coluna"], ["tocha", "p_estalagmite", "p_minerio", "morcego_voa"], ["tocha", "bautesouro", "pedrarolante", "coluna", "vaso_antigo"]],
+		"gate": "coluna",
+		"later": [
+			{"sky": [Color("1a0a08"), Color("6a2a18")], "out": Color("5a342a"), "dark": Color("381c18"), "tint": Color(0.55, 0.28, 0.20), "back": "templo_ladeira2"},
+			{"sky": [Color("08121f"), Color("1a4a6a")], "out": Color("2c3c58"), "dark": Color("182438"), "tint": Color(0.20, 0.36, 0.55), "back": "templo_ladeira"}],
 		"obs": ["p_minerio", "p_viga", "p_quebrado", "p_estalagmite"]},
 	"deserto": {"name": "Descida nas Dunas!", "biome": 1, "back": "deserto_longe", "ride": "p_prancha", "side": "p_palmeira", "kind": 1, "spray": Color("ffe2a0"),
 		"sky": [Color("3fa9f0"), Color("ffe7b0")], "track": Color("f2c46a"), "line": Color("d89a45"), "out": Color("f7d98e"), "dark": Color("e6b45c"), "edge": Color("c9772f"),
+		"sides": [["p_palmeira", "p_cacto"], ["p_cacto", "p_vaso", "p_escorpiao"], ["p_palmeira", "p_vaso", "p_cacto"]],
 		"obs": ["p_cacto", "p_escorpiao", "p_vaso", "p_novelo"]},
 	"espaco": {"name": "Descida Espacial!", "biome": 4, "back": "espaco_longe", "ride": "p_disco", "side": "p_planeta", "kind": 1, "spray": Color("9ff3ff"),
 		"sky": [Color("070726"), Color("2d1c62")], "track": Color("5a47b8"), "line": Color("38e0ff"), "out": Color("b4a0dd"), "dark": Color("8670bd"), "edge": Color("38e0ff"),
+		"sides": [["p_planeta", "p_asteroide"], ["p_satelite", "p_cometa", "p_asteroide"], ["p_planeta", "p_alien", "p_satelite"]],
 		"obs": ["p_asteroide", "p_alien", "p_satelite", "p_cometa"]},
 }
+## altura de cada enfeite em relacao ao padrao, e quais flutuam
+const SIDE_H := {"p_palmeira": 1.25, "barril": 0.55, "carangueijo": 0.42, "ancora": 0.75, "balas": 0.5, "p_rocha": 0.6, "papagaio_voa": 0.5,
+	"bautesouro": 0.55, "p_barril": 0.55, "p_barco": 1.5, "coral": 0.9, "ostra": 0.55, "ourico_mar": 0.45, "aguaviva": 0.6, "baiacu": 0.5,
+	"p_concha": 0.6, "eremita": 0.5, "coluna": 1.3, "vaso_antigo": 0.6, "p_estalagmite": 1.1, "p_minerio": 0.55, "morcego_voa": 0.45,
+	"pedrarolante": 0.7, "p_lotus": 0.45, "p_porcelana": 0.6, "p_tambor": 0.6, "p_milkshake": 0.85, "p_hamburguer": 0.6, "p_ketchup": 0.75,
+	"p_cacto": 0.8, "p_vaso": 0.55, "p_escorpiao": 0.45, "p_satelite": 0.6, "p_cometa": 0.55, "p_asteroide": 0.55, "p_alien": 0.6}
+const FLOATS := ["papagaio_voa", "aguaviva", "baiacu", "morcego_voa", "p_satelite", "p_cometa", "p_alien"]
 const SHADER := """shader_type canvas_item;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform float scroll = 0.0;
@@ -123,6 +149,11 @@ var lane := 1
 var _lanes: Array = []
 var _sky: Polygon2D
 var _back: Array = []
+var _back2: Array = []    # o horizonte do proximo trecho, aparecendo aos poucos
+var _stage := 0           # trecho da descida (0 a 2): muda enfeites, cores e horizonte
+var _blend := 1.0         # 0..1 da passagem de um trecho para o outro
+var _from: Dictionary = {}
+var _last_side := ""
 var _ground: ColorRect
 var _mat: ShaderMaterial
 var _root: Node2D
@@ -174,6 +205,11 @@ func setup() -> void:
 		s.centered = false
 		add_child(s)
 		_back.append(s)
+	for i in 2:
+		var s := Sprite2D.new()
+		s.centered = false
+		add_child(s)
+		_back2.append(s)
 	_ground = ColorRect.new()
 	_ground.position = Vector2(0, HOR)
 	_ground.size = Vector2(W, GH)
@@ -305,6 +341,8 @@ func start(theme: String, player: int, ease: float, hard: float) -> void:
 	_next = 7.0
 	_side = 0.0
 	_rows = 0
+	_stage = 0
+	_blend = 1.0
 	_combo = 0
 	score = 0
 	hits = 0
@@ -318,6 +356,7 @@ func start(theme: String, player: int, ease: float, hard: float) -> void:
 		_back[i].position.y = HOR + 34.0 - _back[i].texture.get_height()
 		_back[i].flip_h = i == 1          # copia espelhada: a emenda some
 		_back[i].modulate = _th.get("tint", Color.WHITE)
+		_back2[i].visible = false
 	for k in [["track", "track"], ["line", "line"], ["outc", "out"], ["outd", "dark"], ["edge", "edge"]]:
 		_mat.set_shader_parameter(k[0], _th[k[1]])
 	_mat.set_shader_parameter("kind", _th["kind"])
@@ -421,8 +460,28 @@ func _add(kind: String, x: float, z: float, h: float = 0.0) -> void:
 		"d_tora", "d_pedra", "d_gelo", "d_boneco":
 			n = _pic(kind)
 			sc = {"d_tora": 1.05, "d_pedra": 1.10, "d_gelo": 1.05, "d_boneco": 0.95}[kind]
+		"portao" when _th.has("gate"):   # chegada com a cara da fase: um de cada lado da pista
+			var half := _pic(_th["gate"])
+			var other := Sprite2D.new()
+			other.texture = half.texture
+			other.flip_h = true
+			other.offset = half.offset
+			other.position = Vector2(360, 0)
+			half.offset.x = -180.0
+			other.offset.x = -180.0
+			half.add_child(other)
+			n = half
+			sc = 620.0 / float(half.texture.get_height()) * 1.5
 		"rampa", "side", "portao", "raio":
-			n = _pic(_th["side"] if kind == "side" else kind)
+			var tex: String = _th["side"] if kind == "side" else kind
+			if kind == "side" and _th.has("sides"):
+				var list: Array = _th["sides"][_stage]
+				for k in 4:
+					tex = list[randi() % list.size()]
+					if tex != _last_side:
+						break
+				_last_side = tex
+			n = _pic(tex)
 			sc = {"rampa": 1.1, "side": 2.6, "portao": 3.0, "raio": 1.3}[kind]
 		_ when kind.begins_with("p_"):
 			n = _pic(kind)
@@ -433,8 +492,11 @@ func _add(kind: String, x: float, z: float, h: float = 0.0) -> void:
 	if kind == "side":
 		sc *= 277.0 / float((n as Sprite2D).texture.get_height())   # todos os enfeites na mesma altura
 		sc *= randf_range(0.80, 1.25)
-		(n as Sprite2D).flip_h = randf() < 0.5
-	if not kind in ["maca", "rampa", "portao"]:   # sombra no chao, atras da peca
+		(n as Sprite2D).flip_h = x < 0.0   # os bichos dos lados olham para a pista
+		sc *= SIDE_H.get(_last_side if _th.has("sides") else "", 1.0)
+		if _th.has("sides") and _last_side in FLOATS:
+			h = randf_range(170.0, 380.0)
+	if not kind in ["maca", "rampa", "portao"] and not (kind == "side" and h > 0.0):   # sombra no chao, atras da peca
 		var sh := Sprite2D.new()
 		sh.texture = _blob
 		sh.show_behind_parent = true
@@ -546,9 +608,10 @@ func update(delta: float, auto: bool) -> void:
 		if _t >= _len and _things.all(func(th: Dictionary) -> bool: return th["kind"] in ["side", "portao"] or th["z"] < ME):
 			_st = "gate"
 			_add("portao", 0.0, FAR)
+	_update_stage(delta)
 	_side -= _v * delta
 	if _side <= 0.0:
-		_side = 2.1
+		_side = 1.7 if _th.has("sides") else 2.1
 		_scenery(FAR)
 	_advance(delta)
 	_place()
@@ -562,6 +625,43 @@ func update(delta: float, auto: bool) -> void:
 		if _end_t > 2.4:
 			close()
 			finished.emit(hits == 0)
+
+
+## Tres trechos: a cada um, outros enfeites e (nas descidas novas) outra hora do dia e outro horizonte.
+func _update_stage(delta: float) -> void:
+	var st := clampi(int(3.0 * _t / _len), 0, 2)
+	if st != _stage:
+		_stage = st
+		if _th.has("later"):
+			_from = _look_of(st - 1)
+			_blend = 0.0
+			for i in 2:
+				_back2[i].texture = load("res://cenarios/%s.png" % _th["later"][st - 1]["back"])
+				_back2[i].position.y = _back[i].position.y
+				_back2[i].flip_h = i == 1
+				_back2[i].visible = true
+	if _blend >= 1.0:
+		return
+	_blend = minf(_blend + delta / 2.0, 1.0)
+	var to := _look_of(_stage)
+	var top: Color = _from["sky"][0].lerp(to["sky"][0], _blend)
+	var bot: Color = _from["sky"][1].lerp(to["sky"][1], _blend)
+	_sky.vertex_colors = PackedColorArray([top, top, bot, bot])
+	_mat.set_shader_parameter("outc", _from["out"].lerp(to["out"], _blend))
+	_mat.set_shader_parameter("outd", _from["dark"].lerp(to["dark"], _blend))
+	var tint: Color = _from["tint"].lerp(to["tint"], _blend)
+	for i in 2:
+		_back[i].modulate = tint
+		_back2[i].modulate = Color(tint, _blend)
+		if _blend >= 1.0:
+			_back[i].texture = _back2[i].texture
+			_back2[i].visible = false
+
+
+func _look_of(st: int) -> Dictionary:
+	if st == 0:
+		return {"sky": _th["sky"], "out": _th["out"], "dark": _th["dark"], "tint": _th.get("tint", Color.WHITE)}
+	return _th["later"][st - 1]
 
 
 func _advance(delta: float) -> void:
@@ -625,6 +725,7 @@ func _screen(x: float, z: float, h: float) -> Vector2:
 func _place() -> void:
 	for i in 2:
 		_back[i].position.x = -fposmod(_bend * 0.35 + 640.0, W) + float(i) * W
+		_back2[i].position.x = _back[i].position.x
 	for th in _things:
 		var z: float = th["z"]
 		var n: Node2D = th["n"]
