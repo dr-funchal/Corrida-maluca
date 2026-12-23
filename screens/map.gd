@@ -40,7 +40,8 @@ const STAR_SPOT := Vector2(633, 436)
 const BOSS_FEET := Vector2(652, 330)
 const BOSS_SIZE := [0.36, 0.33, 0.32, 0.36]
 const PODIUM := Vector2(608, 322)      # na praca da festa
-const RIDES := {"rio": "tras_boia", "neve": "tras_treno", "ceu": "tras_nuvem", "china": "p_dragaobarco", "restaurante": "p_bandeja"}
+const RIDES := {"rio": "tras_boia", "neve": "tras_treno", "ceu": "tras_nuvem", "china": "p_dragaobarco", "restaurante": "p_bandeja",
+	"deserto": "p_prancha", "espaco": "p_disco"}
 
 var travelling := false
 var _land: Node2D              # tudo que rola

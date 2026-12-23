@@ -24,7 +24,8 @@ const HALF := 560.0        # meia largura da pista
 ## encaixe do heroi no assento: [escala do assento, altura do heroi, corte]
 ## corte: nas pecas de uma imagem so, a parte de baixo (a partir desta fracao) volta por cima do heroi
 const SEAT := {"tras_treno": [0.92, 98.0], "tras_boia": [1.18, 56.0], "tras_nuvem": [1.06, 36.0],
-	"p_dragaobarco": [1.65, 70.0, 0.66], "p_bandeja": [1.6, 62.0, 0.66]}
+	"p_dragaobarco": [1.65, 70.0, 0.66], "p_bandeja": [1.6, 62.0, 0.66],
+	"p_prancha": [1.65, 66.0, 0.68], "p_disco": [1.6, 66.0, 0.55]}
 const THEMES := {
 	"rio": {"name": "Descida do Rio!", "biome": 6, "back": "amazonia_longe", "ride": "tras_boia", "side": "lado_rio", "kind": 0,
 		"sky": [Color("36b3c9"), Color("e2fbd2")], "track": Color("2aa5d8"), "line": Color("8fe6ff"), "out": Color("7fd062"), "dark": Color("4fae4c"), "edge": Color("f3dca0"),
@@ -41,6 +42,12 @@ const THEMES := {
 	"restaurante": {"name": "Descida da Calda!", "biome": 5, "back": "restaurante_longe", "ride": "p_bandeja", "side": "p_panquecas", "kind": 0,
 		"sky": [Color("4aa8f0"), Color("fff3d6")], "track": Color("8a4a24"), "line": Color("c98a4c"), "out": Color("ffd9a0"), "dark": Color("f2b76a"), "edge": Color("fff6e8"),
 		"obs": ["p_hamburguer", "p_milkshake", "p_almondega", "p_ketchup"]},
+	"deserto": {"name": "Descida nas Dunas!", "biome": 1, "back": "deserto_longe", "ride": "p_prancha", "side": "p_palmeira", "kind": 1, "spray": Color("ffe2a0"),
+		"sky": [Color("3fa9f0"), Color("ffe7b0")], "track": Color("f2c46a"), "line": Color("d89a45"), "out": Color("f7d98e"), "dark": Color("e6b45c"), "edge": Color("c9772f"),
+		"obs": ["p_cacto", "p_escorpiao", "p_vaso", "p_novelo"]},
+	"espaco": {"name": "Descida Espacial!", "biome": 4, "back": "espaco_longe", "ride": "p_disco", "side": "p_planeta", "kind": 1, "spray": Color("9ff3ff"),
+		"sky": [Color("070726"), Color("2d1c62")], "track": Color("5a47b8"), "line": Color("38e0ff"), "out": Color("b4a0dd"), "dark": Color("8670bd"), "edge": Color("38e0ff"),
+		"obs": ["p_asteroide", "p_alien", "p_satelite", "p_cometa"]},
 }
 const SHADER := """shader_type canvas_item;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
@@ -295,6 +302,7 @@ func start(theme: String, player: int, ease: float, hard: float) -> void:
 	for i in 2:
 		_back[i].texture = load("res://cenarios/%s.png" % _th["back"])
 		_back[i].position.y = HOR + 34.0 - _back[i].texture.get_height()
+		_back[i].flip_h = i == 1          # copia espelhada: a emenda some
 	for k in [["track", "track"], ["line", "line"], ["outc", "out"], ["outd", "dark"], ["edge", "edge"]]:
 		_mat.set_shader_parameter(k[0], _th[k[1]])
 	_mat.set_shader_parameter("kind", _th["kind"])
@@ -355,7 +363,7 @@ func _dress() -> void:
 	_spray.texture = preload("res://mapa/estrela.png") if star else _drop()
 	_spray.scale_amount_min = 0.14 if star else 0.25
 	_spray.scale_amount_max = 0.42 if star else 0.75
-	_spray.color = [Color("d9f6ff"), Color("ffffff"), Color("ffffff")][_th["kind"]]
+	_spray.color = _th.get("spray", [Color("d9f6ff"), Color("ffffff"), Color("ffffff")][_th["kind"]])
 	_spray.emitting = true
 
 
