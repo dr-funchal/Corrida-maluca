@@ -126,7 +126,7 @@ hist_fugiu|Ah! Ele escapou!
 hist_acertou|Muito bem! Que pontaria!
 hist_cartoes|O guaxinim levou os cartões-postais! Vamos buscar!
 hist_postal|Recuperamos um cartão-postal!
-hist_sinal|Sinal vermelho! Segure para baixo!
+hist_sinal|Pare! Segure para baixo!
 hist_sinal_verde|Sinal verde! Corre!
 hist_desce_metro|O metrô! Vamos entrar na estação!
 hist_desce_patinete|Um patinete! Vamos descer a avenida!
