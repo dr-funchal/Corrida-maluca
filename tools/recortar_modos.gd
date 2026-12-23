@@ -34,7 +34,28 @@ func _init() -> void:
 		im.fix_alpha_edges()
 		im.save_png("res://%s.png" % path)
 		print(path, " ", im.get_size())
+	_front("tras_boia", func(p: Vector2) -> float:
+		var u := (p.x - 124.0) / 124.0
+		return p.y - 58.0 + 13.0 * minf(u * u * 6.0, 1.0) + 6.0 * u * u)
+	_front("tras_nuvem", func(p: Vector2) -> float:   # so as bolas de nuvem, sem o encosto
+		var d := p.y - 127.0
+		for c in [[58, 108, 34], [22, 94, 21], [119, 127, 23], [163, 127, 25], [215, 105, 32], [250, 91, 21]]:
+			d = maxf(d, float(c[2]) - p.distance_to(Vector2(c[0], c[1])))
+		return d)
 	quit()
+
+
+## Parte da frente do assento (onde 'inside' e positivo), desenhada por cima do heroi: ele fica sentado dentro.
+func _front(name: String, inside: Callable) -> void:
+	var im := Image.load_from_file("res://cenarios/%s.png" % name)
+	im.convert(Image.FORMAT_RGBA8)
+	for x in im.get_width():
+		for y in im.get_height():
+			var c := im.get_pixel(x, y)
+			c.a *= clampf(float(inside.call(Vector2(x, y))) + 0.5, 0.0, 1.0)
+			im.set_pixel(x, y, c)
+	im.fix_alpha_edges()
+	im.save_png("res://cenarios/%s_frente.png" % name)
 
 
 ## A argola veio inclinada: gira ate o eixo maior ficar em pe (o heroi atravessa na horizontal).

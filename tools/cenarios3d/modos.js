@@ -38,7 +38,42 @@ function pine(s) {
 }
 const P = ['#3f86ff', '#e052c8', '#e0394a', '#3fc766'];
 const pil = i => ({ build(s) { s.add(rider(P[i])); } });
+const smile = (x, y, z, w) => tube([[x - w, y, z], [x, y - w * .45, z + .04], [x + w, y, z]], .028, M('#1c1430'));
+const look = (x, y, z, gap, r) => [-1, 1].flatMap(q => [ball(r, M('#ffffff'), x + q * gap, y, z, 1, 1.15, .6), ball(r * .58, M('#1c1430', { roughness: .05 }), x + q * gap, y, z + r * .42, 1, 1.1, .6), ball(r * .2, glow('#ffffff', 1), x + q * gap + r * .2, y + r * .25, z + r * .78)]);
 export const layers = {
+  d_maca: { w: 150, h: 170, base: 0, build(s) {
+    s.add(lathe(new THREE.SplineCurve([[0, .08], [.2, .02], [.42, .12], [.6, .42], [.66, .78], [.58, 1.08], [.4, 1.23], [.2, 1.21], [.06, 1.1], [0, 1.08]].reverse().map(q => new THREE.Vector2(...q))).getPoints(70).map(q => [Math.max(q.x, 0), q.y]), M('#ee2233', { roughness: .16 })));
+    s.children.at(-1).position.x = .75;
+    s.add(tube([[.75, 1.08, 0], [.77, 1.32, 0], [.86, 1.5, 0]], .045, mat('#6b4022')));
+    const f = ball(.2, M('#43b649'), 1.06, 1.4, .02, 1.25, .5, .35); f.rotation.z = .45; s.add(f, ball(.12, glow('#ffd5d5', .5), .47, .92, .5, .7, 1.2, .3));
+  } },
+  d_boneco: { w: 230, h: 270, base: 0, build(s) {
+    const W = M('#fbfdff', { roughness: .7, clearcoat: .15 }), X = 1.15;
+    s.add(ball(.68, W, X, .62, 0, 1, .92, 1), ball(.47, W, X, 1.42, 0), ball(.36, W, X, 1.98, .02));
+    s.add(...look(X, 2.04, .31, .13, .075), smile(X, 1.88, .35, .12)); const n = mesh(new THREE.ConeGeometry(.07, .42, 16), M('#ff8a1f'), X + .06, 1.96, .52); n.rotation.set(1.35, 0, -.35); s.add(n);
+    for (const y of [1.3, 1.5]) s.add(ball(.05, M('#25304f'), X, y, .46)); s.add(torus(.33, .1, M('#e8283c'), X, 1.7, 0)); s.children.at(-1).rotation.x = Math.PI / 2; s.add(box(.17, .5, .1, M('#e8283c'), X + .24, 1.42, .42, .04));
+    s.add(cyl(.42, .42, .06, M('#2b3563'), X, 2.24, 0), cyl(.27, .29, .36, M('#2b3563'), X, 2.44, 0), cyl(.295, .3, .09, M('#ffce3a'), X, 2.32, 0));
+    for (const q of [-1, 1]) s.add(tube([[X + q * .42, 1.5, 0], [X + q * .78, 1.72, .05], [X + q * 1.02, 1.95, .05]], .04, mat('#7a4f33')), tube([[X + q * .82, 1.75, .05], [X + q * 1.05, 1.74, .08]], .03, mat('#7a4f33')));
+  } },
+  d_pedra: { w: 230, h: 160, base: 0, build(s) {
+    setSeed(5); const R = c => mat(c, { roughness: .85 });
+    s.add(ball(.72, R('#8b93a3'), 1.12, .52, 0, 1.2, .85, .9), ball(.42, R('#7c8494'), .42, .34, .1, 1, .85, .9), ball(.46, R('#99a1b0'), 1.78, .36, .1, 1, .85, .9));
+    for (let i = 0; i < 26; i++) { const a = rnd(-1, 1); s.add(ball(rnd(.09, .2), mat(['#4f9d45', '#63b552', '#3f8a3c'][i % 3], { roughness: .9 }), 1.12 + a * .72, 1.08 - a * a * .4 + rnd(-.05, .05), rnd(-.1, .42), 1.3, .55, 1)); }
+    s.add(...look(1.12, .66, .62, .2, .12), smile(1.12, .4, .68, .15));
+  } },
+  d_gelo: { w: 230, h: 210, base: 0, build(s) {
+    const I = (c, o = .92) => mat(c, { roughness: .08, clearcoat: 1, flatShading: true });
+    for (const [x, h, r, t, c] of [[1.12, 1.9, .42, 0, '#9fdcff'], [.62, 1.3, .33, .28, '#7cc4f5'], [1.66, 1.4, .34, -.26, '#86cdfb'], [.28, .75, .23, .45, '#b9e8ff'], [2.0, .8, .23, -.45, '#aee2ff']]) {
+      const g = G(mesh(new THREE.CylinderGeometry(r * .86, r, h * .72, 6), I(c), 0, h * .36, 0), mesh(new THREE.ConeGeometry(r * .86, h * .28, 6), I('#e4f7ff'), 0, h * .86, 0)); g.rotation.set(0, .3, t); s.add(on(g, x, 0, t ? .1 : 0)); }
+    for (let i = 0; i < 9; i++) s.add(ball(.2, M('#ffffff', { roughness: .7 }), .2 + i * .23, .08, .4, 1.2, .6, .8));
+  } },
+  d_tora: { w: 290, h: 130, base: 0, build(s) {
+    const B = mat('#8a5a34', { roughness: .85 }), l = cyl(.42, .45, 2.3, B, 1.42, .5, 0); l.rotation.z = Math.PI / 2; s.add(l);
+    for (let i = 0; i < 9; i++) { const a = i / 9 * 3 - .1; s.add(box(2.1, .045, .06, mat('#6d4526', { roughness: .9 }), 1.42 + (i % 2 ? .06 : -.06), .5 + Math.sin(a - .9) * .44, Math.cos(a - .9) * .44, .02)); }
+    for (const x of [.27, 2.57]) { const e = cyl(.43, .43, .06, mat('#e5b981'), x, .5, 0); e.rotation.z = Math.PI / 2; s.add(e); }
+    for (let i = 0; i < 12; i++) s.add(ball(.13, mat(['#4f9d45', '#63b552'][i % 2], { roughness: .9 }), .75 + i * .07, .92 - (i % 3) * .03, .08, 1.2, .5, 1));
+    s.add(tube([[1.95, .85, .1], [2.05, 1.08, .1], [2.2, 1.18, .1]], .07, B), ball(.13, M('#43b649'), 2.28, 1.18, .12, 1.3, .6, .4), ...look(1.45, .58, .44, .17, .1), smile(1.45, .36, .47, .12));
+  } },
   foguete: { w: 250, h: 130, base: 0, build(s) { s.add(on(rocket(), 1.27, .62)); } },
   argola: { w: 130, h: 230, base: 0, build(s) { const r = G(torus(.98, .11, gold(), 0, 0, 0), torus(.98, .05, glow('#fff0a0', .9), 0, 0, .09)); r.scale.x = .5; r.position.set(.65, 1.15, 0); s.add(r); for (const a of [0, 1, 2, 3]) s.add(star(.13, .06, .05, glow('#ffe76a', .7), .65 + Math.cos(a * TAU / 4) * .49, 1.15 + Math.sin(a * TAU / 4) * .98, .16)); } },
   raio: { w: 190, h: 170, base: 0, build(s) {

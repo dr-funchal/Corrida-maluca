@@ -21,30 +21,30 @@ const LANE := 345.0
 const HALF := 560.0        # meia largura da pista
 
 ## encaixe do heroi no assento: [escala do assento, altura do heroi]
-const SEAT := {"tras_treno": [0.85, 72.0], "tras_boia": [0.98, 66.0], "tras_nuvem": [0.90, 62.0]}
+const SEAT := {"tras_treno": [0.92, 98.0], "tras_boia": [1.18, 56.0], "tras_nuvem": [1.06, 36.0]}
 const THEMES := {
 	"rio": {"name": "Descida do Rio!", "biome": 6, "back": "amazonia_longe", "ride": "tras_boia", "side": "lado_rio", "kind": 0,
-		"sky": [Color("36b3c9"), Color("e2fbd2")], "track": Color("2aa5d8"), "line": Color("8fe6ff"), "out": Color("3f9a48"), "edge": Color("e8c98a"),
-		"obs": ["croc", "frog", "log", "rock"]},
+		"sky": [Color("36b3c9"), Color("e2fbd2")], "track": Color("2aa5d8"), "line": Color("8fe6ff"), "out": Color("7fd062"), "dark": Color("4fae4c"), "edge": Color("f3dca0"),
+		"obs": ["croc", "frog", "d_tora", "d_pedra"]},
 	"neve": {"name": "Descida na Neve!", "biome": 11, "back": "inverno_longe", "ride": "tras_treno", "side": "lado_neve", "kind": 1,
-		"sky": [Color("12205e"), Color("b48ae0")], "track": Color("dcecff"), "line": Color("a9c8f4"), "out": Color("b9cdf2"), "edge": Color("7fb4ee"),
-		"obs": ["ourico", "snowman", "pinguins", "rock_ice"]},
+		"sky": [Color("12205e"), Color("b48ae0")], "track": Color("dcecff"), "line": Color("a9c8f4"), "out": Color("eef4ff"), "dark": Color("b4c8f0"), "edge": Color("8fc4f7"),
+		"obs": ["ourico", "d_boneco", "pinguins", "d_gelo"]},
 	"ceu": {"name": "Descida do Arco-íris!", "biome": 8, "back": "reino_longe", "ride": "tras_nuvem", "side": "lado_ceu", "kind": 2,
-		"sky": [Color("3f74ec"), Color("ffd9f2")], "track": Color("ffffff"), "line": Color("ffffff"), "out": Color("cfd8ff"), "edge": Color("ffe08a"),
+		"sky": [Color("3f74ec"), Color("ffd9f2")], "track": Color("ffffff"), "line": Color("ffffff"), "out": Color("ffffff"), "dark": Color("c3c6f5"), "edge": Color("ffd766"),
 		"obs": ["teacup", "pumpkin", "hat", "raio"]},
 }
 const SHADER := """shader_type canvas_item;
+uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform float scroll = 0.0;
 uniform float bend = 0.0;
+uniform float wave = 0.0;
 uniform int kind = 0;
 uniform float lanes = 3.0;
 uniform vec4 track : source_color;
 uniform vec4 line : source_color;
 uniform vec4 outc : source_color;
+uniform vec4 outd : source_color;
 uniform vec4 edge : source_color;
-float hash(vec2 p) { p = fract(mod(p, 64.0) * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 vec3 rainbow(float u) { return clamp(abs(mod(u * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); }
 void fragment() {
 	float z = 1.0 / max(UV.y, 0.012);
@@ -52,30 +52,41 @@ void fragment() {
 	float x = ((UV.x - 0.5) * 1280.0 - bend * q * q) * z;
 	float v = z * 1.6 + scroll * 1.6;
 	float ax = abs(x) / 560.0;
-	float near = clamp(1.6 - z * 0.11, 0.0, 1.0);
+	float near = clamp(1.5 - z * 0.12, 0.0, 1.0);
 	float px = z / 560.0 * 2.5;
-	float n = noise(vec2(x * 0.012, v * 2.2)) - 0.5;
-	vec3 t = track.rgb;
+	float big = texture(grain, vec2(x * 0.00042, v * 0.11)).r;
+	float fine = texture(grain, vec2(x * 0.0021, v * 0.50 + (kind == 0 && ax < 1.0 ? wave : 0.0))).r;
+	vec3 t;
+	float rim = 0.0;
 	if (kind == 0) {
-		float w = noise(vec2(x * 0.010 + sin(v) * 0.4, v * 1.1 + TIME * 1.3));
-		t = mix(track.rgb, line.rgb, smoothstep(0.62, 0.74, w) * 0.75 * near);
-		t *= 0.94 + 0.12 * n;
+		float u = big * 0.55 + fine * 0.45;
+		t = mix(track.rgb, track.rgb * 0.80, smoothstep(0.45, 0.62, big));
+		t = mix(t, line.rgb, smoothstep(0.54, 0.62, u) * 0.60);
+		t = mix(t, vec3(1.0), smoothstep(0.62, 0.76, fine) * 0.75 * near);
+		rim = smoothstep(0.80 + (fine - 0.5) * 0.25, 0.92, ax) * 0.75;
 	} else if (kind == 1) {
-		t *= 1.0 + 0.09 * n * near;
-		float rut = min(abs(fract((x / 1120.0 + 0.5) * lanes) - 0.36), abs(fract((x / 1120.0 + 0.5) * lanes) - 0.64));
-		t = mix(line.rgb, t, 1.0 - (1.0 - smoothstep(0.012, 0.035 + px, rut)) * 0.8 * near);
+		t = mix(track.rgb, line.rgb, smoothstep(0.42, 0.66, big) * 0.55);
+		float lane = fract((x / 1120.0 + 0.5) * lanes);
+		float rut = min(abs(lane - 0.36), abs(lane - 0.64));
+		t = mix(t, line.rgb * 0.92, (1.0 - smoothstep(0.012, 0.035 + px, rut)) * 0.75 * near);
+		t += smoothstep(0.60, 0.80, fine) * 0.08 * near;
 	} else {
-		t = mix(vec3(1.0), rainbow(0.02 + (x / 1120.0 + 0.5) * 0.80), 0.62);
-		t += 0.10 * step(0.5, fract(v * 0.5)) * near;
+		t = mix(vec3(1.0), rainbow(0.02 + (x / 1120.0 + 0.5) * 0.80), 0.60);
+		t += (fine - 0.5) * 0.14 * near + smoothstep(0.58, 0.80, fine) * 0.14 * near;
 	}
+	t = mix(t, vec3(1.0), rim);
 	float ln = abs(fract((x / 1120.0 + 0.5) * lanes + 0.5) - 0.5) * 1120.0 / lanes;
-	float dash = step(0.45, fract(v * 0.6));
-	t = mix(t, vec3(1.0), (1.0 - smoothstep(5.0, 8.0 + z * 1.5, ln)) * dash * 0.55 * near * step(ax, 0.9));
-	vec3 g = outc.rgb * (1.0 + 0.30 * n * near + 0.07 * (step(0.5, fract(v * 0.35)) - 0.5) * near);
-	vec3 e = mix(edge.rgb, vec3(1.0), step(0.5, fract(v * 0.8)) * 0.6 * near);
-	vec3 c = mix(t, e, smoothstep(0.93 - px, 0.93 + px, ax));
-	c = mix(c, g, smoothstep(1.03 - px, 1.03 + px, ax));
-	COLOR = vec4(mix(c, mix(outc.rgb, vec3(1.0), 0.35), smoothstep(8.0, 60.0, z) * 0.6), 1.0);
+	float dash = smoothstep(0.40, 0.46, abs(fract(v * 0.6) - 0.5) + 0.2);
+	t = mix(t, vec3(1.0), (1.0 - smoothstep(6.0, 9.0 + z * 1.5, ln)) * dash * 0.50 * near * step(ax, 0.9));
+	vec3 g = mix(outc.rgb, outd.rgb, smoothstep(0.36, 0.64, big * 0.6 + fine * 0.4));
+	g += (fine - 0.5) * 0.16 * near;
+	float lip = 1.0 + (fine - 0.5) * 0.05 * near;
+	vec3 e = edge.rgb * (0.88 + 0.24 * fine);
+	vec3 c = mix(t, e, smoothstep(0.94 * lip - px, 0.94 * lip + px, ax));
+	c = mix(c, g * 0.80, smoothstep(1.06 * lip - px, 1.06 * lip + px, ax));
+	c = mix(c, g, smoothstep(1.06, 1.22, ax));
+	float haze = smoothstep(5.0, 45.0, z);
+	COLOR = vec4(mix(c, mix(outc.rgb, vec3(1.0), 0.45), haze * 0.55), smoothstep(0.0, 0.03, UV.y));
 }
 """
 
@@ -92,6 +103,9 @@ var _root: Node2D
 var _rider: Node2D
 var _body: Sprite2D
 var _ride: Sprite2D
+var _front: Sprite2D         # borda da frente do assento, por cima do heroi
+var _spray: CPUParticles2D
+var _blob: GradientTexture2D  # sombra macia, a mesma para tudo
 var _shadow: Node2D
 var _things: Array = []    # {n, x, z, kind, h, sc, done}
 var _th: Dictionary = {}
@@ -139,20 +153,50 @@ func setup() -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = sh
 	_ground.material = _mat
+	var fn := FastNoiseLite.new()
+	fn.frequency = 0.035
+	fn.fractal_octaves = 3
+	var gi := fn.get_seamless_image(128, 128)
+	gi.generate_mipmaps()
+	_mat.set_shader_parameter("grain", ImageTexture.create_from_image(gi))
+	_blob = GradientTexture2D.new()
+	_blob.width = 64
+	_blob.height = 64
+	_blob.fill = GradientTexture2D.FILL_RADIAL
+	_blob.fill_from = Vector2(0.5, 0.5)
+	_blob.fill_to = Vector2(1.0, 0.5)
+	var gr := Gradient.new()
+	gr.set_color(0, Color(0.02, 0.03, 0.15, 0.42))
+	gr.set_color(1, Color(0.02, 0.03, 0.15, 0.0))
+	gr.add_point(0.55, Color(0.02, 0.03, 0.15, 0.30))
+	_blob.gradient = gr
 	add_child(_ground)
 	_root = Node2D.new()
 	add_child(_root)
 	_shadow = _shape(func(c: CanvasItem) -> void:
 		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.22))
-		c.draw_circle(Vector2.ZERO, 105.0, Color(0, 0, 0.1, 0.28)))
+		c.draw_circle(Vector2.ZERO, 128.0, Color(0, 0, 0.1, 0.26)))
 	_rider = Node2D.new()
 	_root.add_child(_rider)
-	_body = Sprite2D.new()
-	_body.position = Vector2(0, -115)
-	_rider.add_child(_body)
 	_ride = Sprite2D.new()
-	_ride.position = Vector2(0, -52)
 	_rider.add_child(_ride)
+	_body = Sprite2D.new()
+	_rider.add_child(_body)
+	_front = Sprite2D.new()
+	_rider.add_child(_front)
+	_spray = CPUParticles2D.new()
+	_spray.texture = preload("res://mapa/estrela.png")
+	_spray.amount = 26
+	_spray.lifetime = 0.55
+	_spray.local_coords = false
+	_spray.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_spray.emission_rect_extents = Vector2(118, 6)
+	_spray.direction = Vector2(0, -1)
+	_spray.spread = 70.0
+	_spray.gravity = Vector2(0, 620)
+	_spray.initial_velocity_min = 90.0
+	_spray.initial_velocity_max = 250.0
+	_root.add_child(_spray)
 	_title = UiKit.label("", 72, Color(1, 0.88, 0.35), Vector2(0, 120), Vector2(W, 90))
 	_title.add_theme_constant_override("outline_size", 20)
 	_title.z_index = 2000
@@ -217,23 +261,21 @@ func start(theme: String, player: int, ease: float, hard: float) -> void:
 	for i in 2:
 		_back[i].texture = load("res://cenarios/%s.png" % _th["back"])
 		_back[i].position.y = HOR + 34.0 - _back[i].texture.get_height()
-	for k in [["track", "track"], ["line", "line"], ["outc", "out"], ["edge", "edge"]]:
+	for k in [["track", "track"], ["line", "line"], ["outc", "out"], ["outd", "dark"], ["edge", "edge"]]:
 		_mat.set_shader_parameter(k[0], _th[k[1]])
 	_mat.set_shader_parameter("kind", _th["kind"])
 	_mat.set_shader_parameter("lanes", float(_lanes.size()))
-	_ride.texture = load("res://cenarios/%s.png" % _th["ride"])
+	_dress()
 	var seat: Array = SEAT[_th["ride"]]
-	_ride.scale = Vector2(seat[0], seat[0])
-	_ride.position.y = 12.0 - _ride.texture.get_height() * float(seat[0]) * 0.5
 	var own := "res://personagens/tras_%d.png" % (player % 4)
 	if ResourceLoader.exists(own):
 		_body.texture = load(own)
-		_body.scale = Vector2(0.70, 0.70)
-		_body.position.y = -float(seat[1]) - _body.texture.get_height() * 0.35
+		_body.scale = Vector2(0.74, 0.74)
+		_body.position.y = -float(seat[1]) - _body.texture.get_height() * 0.37
 	else:   # sem as artes da familia (copia do GitHub): piloto generico
 		_body.texture = load("res://cenarios/piloto_%d.png" % (player % 4))
 		_body.scale = Vector2.ONE
-		_body.position.y = -115.0
+		_body.position.y = -float(seat[1]) - 70.0
 	_photo = Avatars.photo(player, 84.0)
 	if _photo != null:
 		_photo.position = Vector2(60, 26)
@@ -247,9 +289,47 @@ func start(theme: String, player: int, ease: float, hard: float) -> void:
 	_place()
 
 
+## Assento em camadas: parte de tras, heroi, parte da frente. No treno o encosto (mais perto de nos) cobre o heroi.
+func _dress() -> void:
+	var ride: String = _th["ride"]
+	var k: float = SEAT[ride][0]
+	var tex: Texture2D = load("res://cenarios/%s.png" % ride)
+	var y := 14.0 - tex.get_height() * k * 0.5
+	_ride.visible = ride != "tras_treno"
+	_front.texture = tex if ride == "tras_treno" else load("res://cenarios/%s_frente.png" % ride)
+	_front.scale = Vector2(k, k)
+	_front.position = Vector2(0, y)
+	_ride.texture = _front.texture if ride == "tras_nuvem" else tex
+	_ride.flip_h = ride == "tras_nuvem"          # nuvem: outra camada fofa atras do heroi
+	_ride.scale = Vector2(k, k) * (0.94 if ride == "tras_nuvem" else 1.0)
+	_ride.position = Vector2(0, y - (34.0 if ride == "tras_nuvem" else 0.0))
+	_ride.modulate = Color(0.88, 0.88, 1.0) if ride == "tras_nuvem" else Color.WHITE
+	var star: bool = _th["kind"] == 2
+	_spray.texture = preload("res://mapa/estrela.png") if star else _drop()
+	_spray.scale_amount_min = 0.14 if star else 0.25
+	_spray.scale_amount_max = 0.42 if star else 0.75
+	_spray.color = [Color("d9f6ff"), Color("ffffff"), Color("ffffff")][_th["kind"]]
+	_spray.emitting = true
+
+
+## Gota ou floco: bolinha branca macia.
+func _drop() -> GradientTexture2D:
+	var t: GradientTexture2D = _blob.duplicate()
+	var g := Gradient.new()
+	g.set_color(0, Color.WHITE)
+	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.6, Color(1, 1, 1, 0.9))
+	t.gradient = g
+	t.width = 32
+	t.height = 32
+	return t
+
+
 func close() -> void:
 	active = false
 	visible = false
+	if _spray != null:
+		_spray.emitting = false
 	for th in _things:
 		th["n"].queue_free()
 	_things.clear()
@@ -263,19 +343,36 @@ func _add(kind: String, x: float, z: float, h: float = 0.0) -> void:
 	var sc := 1.9
 	match kind:
 		"maca":
-			n = _shape(func(c: CanvasItem) -> void: Art.apple(c))
-			sc = 2.3
+			n = _pic("d_maca")
+			sc = 0.80
+		"d_tora", "d_pedra", "d_gelo", "d_boneco":
+			n = _pic(kind)
+			sc = {"d_tora": 1.05, "d_pedra": 1.10, "d_gelo": 1.05, "d_boneco": 0.95}[kind]
 		"rampa", "side", "portao", "raio":
-			var s := Sprite2D.new()
-			s.texture = load("res://cenarios/%s.png" % (_th["side"] if kind == "side" else kind))
-			s.offset = Vector2(0, -s.texture.get_height() * 0.5)
-			_root.add_child(s)
-			n = s
+			n = _pic(_th["side"] if kind == "side" else kind)
 			sc = {"rampa": 1.1, "side": 2.6, "portao": 3.0, "raio": 1.3}[kind]
 		_:
 			n = _shape(func(c: CanvasItem) -> void: Art.obstacle(c, kind))
 			sc = 2.3
-	_things.append({"n": n, "x": x, "z": z, "kind": kind, "h": h, "sc": sc, "done": false})
+	if kind == "side":
+		sc *= randf_range(0.80, 1.25)
+		(n as Sprite2D).flip_h = randf() < 0.5
+	if not kind in ["maca", "rampa", "portao"]:   # sombra no chao, atras da peca
+		var sh := Sprite2D.new()
+		sh.texture = _blob
+		sh.show_behind_parent = true
+		var wd: float = 190.0 if not n is Sprite2D else float((n as Sprite2D).texture.get_width())
+		sh.scale = Vector2(wd / 64.0 * 1.15, wd / 64.0 * 0.30)
+		n.add_child(sh)
+	_things.append({"n": n, "x": x, "z": z, "kind": kind, "h": h, "sc": sc, "done": false, "vh": 0.0, "vx": 0.0})
+
+
+func _pic(tex: String) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = load("res://cenarios/%s.png" % tex)
+	s.offset = Vector2(0, -s.texture.get_height() * 0.5)
+	_root.add_child(s)
+	return s
 
 
 func _scenery(z: float) -> void:
@@ -394,7 +491,16 @@ func _advance(delta: float) -> void:
 	var i := _things.size() - 1
 	while i >= 0:
 		var th: Dictionary = _things[i]
-		th["z"] -= _v * delta
+		if th["vh"] != 0.0:   # batido: voa girando para a frente e para o lado
+			th["vh"] -= 1500.0 * delta
+			th["h"] += th["vh"] * delta
+			th["x"] += th["vx"] * delta
+			th["z"] += 3.0 * delta
+			th["n"].rotation += signf(th["vx"]) * 9.0 * delta
+			if th["h"] < -40.0:
+				th["z"] = -1.0
+		else:
+			th["z"] -= _v * delta
 		if not th["done"] and th["z"] <= ME + 0.12 and th["kind"] != "side":
 			th["done"] = true
 			var aside := absf(float(th["x"]) - _px) > LANE * 0.52
@@ -421,6 +527,9 @@ func _advance(delta: float) -> void:
 						_combo = 0
 						_safe = 1.2
 						_v *= 0.4
+						th["vh"] = 900.0
+						th["vx"] = 900.0 * (1.0 if _px < 0.0 or (_px < 1.0 and randf() < 0.5) else -1.0)
+						th["z"] = ME + 0.25
 						Sound.play("hit")
 		if th["z"] < 0.72:
 			th["n"].queue_free()
@@ -446,6 +555,11 @@ func _place() -> void:
 		n.modulate.a = clampf((FAR + 0.5 - z) * 0.9, 0.0, 1.0)
 	var p := _screen(_px, ME, 0.0)
 	var lean := clampf((_lanes[lane] - _px) / LANE, -1.0, 1.0) if _st == "run" else 0.0
+	_mat.set_shader_parameter("wave", fmod(_t * 0.10, 1.0))
+	_spray.position = p + Vector2(0, 4)
+	_spray.emitting = _h <= 0.0 and _st != "end"
+	_spray.z_index = int(1500.0 - ME * 80.0) + 1
+	_body.rotation = -lean * 0.16 + sin(_t * 5.0) * 0.02      # o corpo balanca um pouco solto do assento
 	_shadow.position = p
 	_shadow.z_index = int(1500.0 - ME * 80.0) - 1
 	_shadow.scale = Vector2.ONE * (1.0 - clampf(_h / 700.0, 0.0, 0.5))
