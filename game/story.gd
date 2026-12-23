@@ -205,7 +205,7 @@ func _appear() -> void:
 			_vehicle()
 			say.emit("hist_desce_" + _what, RIDE_LINES[_what])
 		"fuga":
-			_prop.texture = load("res://cenarios/m_%s_0.png" % _what)
+			_prop.texture = load("res://cenarios/m_%s_%d.png" % [_what, 3 if _what == "rex" else 0])   # o rex tem um quadro de olhos fechados
 			var k: float = Fuga.HEIGHT[_what] / float(_prop.texture.get_height())
 			_prop.scale = Vector2(k, k)
 			_prop.modulate = Color(0.72, 0.72, 0.9)
