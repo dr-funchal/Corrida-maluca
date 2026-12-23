@@ -140,3 +140,5 @@ func _back(id: String, y0: int, y1: int) -> void:
 	hill.resize(1280, 300, Image.INTERPOLATE_LANCZOS)   # horizonte das descidas
 	hill.save_png("res://cenarios/%s_ladeira.png" % id)
 	print(id, " ", out.get_size())
+# roupa de explorador: depois de recortar, copie para onde o guarda-roupa procura:
+#   ex_chapeu_frente -> icones/explorador.png, ex_chapeu_lado -> cenarios/v_explorador.png, chicote -> icones/chicote.png

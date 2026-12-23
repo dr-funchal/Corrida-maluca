@@ -128,6 +128,7 @@ var _mat: ShaderMaterial
 var _root: Node2D
 var _rider: Node2D
 var _body: Sprite2D
+var _hat: Sprite2D        # chapeu de explorador (carrinho da mina)
 var _ride: Sprite2D
 var _front: Sprite2D         # borda da frente do assento, por cima do heroi
 var _spray: CPUParticles2D
@@ -211,6 +212,9 @@ func setup() -> void:
 	_rider.add_child(_ride)
 	_body = Sprite2D.new()
 	_rider.add_child(_body)
+	_hat = Sprite2D.new()
+	_hat.texture = load("res://cenarios/ex_chapeu_frente.png")
+	_body.add_child(_hat)
 	_front = Sprite2D.new()
 	_rider.add_child(_front)
 	_spray = CPUParticles2D.new()
@@ -329,6 +333,9 @@ func start(theme: String, player: int, ease: float, hard: float) -> void:
 		_body.texture = load("res://cenarios/piloto_%d.png" % (player % 4))
 		_body.scale = Vector2.ONE
 		_body.position.y = -float(seat[1]) - 70.0
+	_hat.visible = _th["ride"] == "p_carrinho"
+	_hat.scale = Vector2.ONE * (_body.texture.get_width() * 0.42 / _hat.texture.get_width())
+	_hat.position = Vector2(0, -_body.texture.get_height() * 0.5 + _hat.texture.get_height() * _hat.scale.y * 0.22)
 	_photo = Avatars.photo(player, 84.0)
 	if _photo != null:
 		_photo.position = Vector2(60, 26)

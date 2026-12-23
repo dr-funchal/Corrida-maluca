@@ -624,6 +624,7 @@ func _start_game(mode: String = "normal", first_phase: int = 0) -> void:
 		hud.set_goal("Desafio: " + Quests.today_text())
 	hud.set_practice(mode == "practice")
 	world.shadow.visible = true
+	Avatars.expedition = false
 	hero = Avatars.build_hero(sel, world.hero_root, true)
 	var rt: Node2D = hero["root"]
 	var hs: float = Players.hero_scale(sel)
@@ -1598,6 +1599,9 @@ func _update_play(delta: float) -> void:
 	story.tick(delta, speed * (1.3 if super_t > 0.0 else 1.0))
 	ladrao.tick(delta, speed)
 	canhao.tick(delta, autotest or demo)
+	if Avatars.expedition != (world.biome == Biomes.TEMPLE):
+		Avatars.expedition = world.biome == Biomes.TEMPLE
+		Avatars.apply_costumes(hero, sel)
 	if state != State.PLAY:
 		return
 	if world.biome == Biomes.MANSION and mid_st == 1:

@@ -26,6 +26,7 @@ void fragment() {
 }
 """
 
+static var expedition := false   # no Templo: chapeu de explorador e chicote na cintura
 static var _photos: Array = []
 static var _poses: Array = []
 static var _shader: Shader
@@ -220,14 +221,23 @@ static func apply_costumes(h: Dictionary, i: int, try_on: String = "") -> void:
 			id = try_on
 		elif id == "" or not Save.owns(i, id):
 			continue
-		var n := Node2D.new()   # a origem do no e o ponto que encosta no heroi
-		n.add_child(Sprite2D.new())
-		n.set_meta("id", id)
-		root.add_child(n)
-		h["costumes"][slot] = n
+		if expedition and slot == "head":
+			continue
+		h["costumes"][slot] = _costume(root, id)
+	if expedition:
+		h["costumes"]["head"] = _costume(root, "explorador")
+		h["costumes"]["hip"] = _costume(root, "chicote")
 	var cur: String = h["pose"]
 	h["pose"] = ""
 	set_pose(h, cur if cur != "" else "stand", i)
+
+
+static func _costume(root: Node2D, id: String) -> Node2D:
+	var n := Node2D.new()   # a origem do no e o ponto que encosta no heroi
+	n.add_child(Sprite2D.new())
+	n.set_meta("id", id)
+	root.add_child(n)
+	return n
 
 
 ## Medidas da pose 'key' do jogador 'i', relativas a origem do heroi (centro dos pes).
@@ -265,14 +275,14 @@ static func _place_costumes(h: Dictionary, key: String, i: int, m: float) -> voi
 		var wear: Array = Costumes.SIDE[id] if side else Costumes.WEAR[id]
 		var spr: Sprite2D = n.get_child(0)
 		spr.texture = load("res://cenarios/v_%s.png" % id if side else "res://icones/%s.png" % id)
-		var unit: float = r["u"] if slot == "back" else r["w"]
+		var unit: float = r["u"] if slot == "back" or slot == "hip" else r["w"]
 		var k: float = unit * float(wear[2]) / float(wear[1])
 		spr.scale = Vector2(k * (0.86 if slot == "face" and view == 1 and id != "clownnose" else 1.0), k)
 		spr.position = (spr.texture.get_size() * 0.5 - (wear[0] as Vector2)) * spr.scale
 		var off: Vector2 = wear[3]
 		if id == "clownnose" and view > 0:
 			off = Costumes.NOSE_SIDE if view == 2 else Costumes.NOSE_TURN
-		var turn: float = r["lean"] if slot == "back" else r["tilt"]
+		var turn: float = r["lean"] if slot == "back" or slot == "hip" else r["tilt"]
 		var flat: bool = turn > 0.9   # deitado no bicho
 		if id == "cape":
 			turn *= 0.55 if flat else 0.35
@@ -285,7 +295,9 @@ static func _place_costumes(h: Dictionary, key: String, i: int, m: float) -> voi
 			off.y -= 0.42 if flat else 0.25
 			spr.scale *= 0.72 if flat else 0.82
 			spr.position *= 0.72 if flat else 0.82
-		n.position = ((r[{"head": "head", "face": "eyes", "back": "back"}[slot]] as Vector2) + (off * unit).rotated(turn)) * m
+		if slot == "hip":
+			off = Vector2(0.20, 0.98 if key != "duck" else 0.55)
+		n.position = ((r[{"head": "head", "face": "eyes", "back": "back", "hip": "back"}[slot]] as Vector2) + (off * unit).rotated(turn)) * m
 		n.scale = Vector2(m, m)
 		n.rotation = turn
 		n.set_meta("turn", turn)

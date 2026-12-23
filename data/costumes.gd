@@ -42,6 +42,8 @@ const LIST := [
 const WEAR := {
 	"party": [Vector2(127, 215), 150.0, 0.80, Vector2(0, 0.12)],
 	"cap": [Vector2(112, 190), 145.0, 1.10, Vector2(0, 0.42)],
+	"explorador": [Vector2(77, 74), 110.0, 1.02, Vector2(0, 0.30)],   # so no Templo (nao vai a loja)
+	"chicote": [Vector2(48, 30), 96.0, 0.62, Vector2(0, 0)],
 	"crown": [Vector2(127, 208), 175.0, 0.94, Vector2(0, 0.24)],
 	"bow": [Vector2(127, 150), 220.0, 0.66, Vector2(-0.26, 0.14)],
 	"chef": [Vector2(127, 208), 130.0, 0.98, Vector2(0, 0.26)],
@@ -65,6 +67,7 @@ const WEAR := {
 }
 ## de lado: figura propria (cenarios/v_<id>.png) para o que muda de forma
 const SIDE := {
+	"explorador": [Vector2(76, 74), 110.0, 1.02, Vector2(0.02, 0.30)],
 	"glasses": [Vector2(110, 81), 100.0, 0.52, Vector2(-0.05, 0)],
 	"heartglasses": [Vector2(110, 81), 100.0, 0.54, Vector2(-0.05, 0)],
 	"starglasses": [Vector2(110, 81), 100.0, 0.58, Vector2(-0.05, 0)],
