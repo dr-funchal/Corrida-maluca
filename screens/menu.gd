@@ -97,7 +97,7 @@ func update(delta: float, t: float) -> void:
 		if has:
 			_photos[i].scale = Vector2(s, s)
 		var bounce := absf(sin(t * 6.0)) if on else 0.0
-		Avatars.set_pose(_heroes[i], "jump" if bounce > 0.45 else "stand", i)
+		Avatars.set_pose(_heroes[i], Avatars.menu_pose(i, "jump" if bounce > 0.45 else "stand"), i)
 		var cx: float = _cx[i]
 		var base_x := cx + (_cw * 0.33 if has else -10.0)
 		var base_y := 560.0 if not has else 548.0

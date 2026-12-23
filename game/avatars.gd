@@ -68,6 +68,11 @@ static func _load_poses(i: int) -> Dictionary:
 	var fp := "res://personagens/%s_foguete.png" % pre
 	if Fits.RIDE.has(pre) and ResourceLoader.exists(fp):
 		d["foguete"] = load(fp)
+	# parado de frente, so na tela de escolha (para quem corre de perfil)
+	for fr in ["frente", "frente_pulo"]:
+		var frp := "res://personagens/%s_%s.png" % [pre, fr]
+		if ResourceLoader.exists(frp):
+			d[fr] = load(frp)
 	# deitado na montaria, para passar por baixo dos obstaculos
 	var dp := "res://montaria/%s_mduck.png" % pre
 	if ResourceLoader.exists(dp):
@@ -78,6 +83,13 @@ static func _load_poses(i: int) -> Dictionary:
 static func move_pose(i: int, move: String) -> String:
 	_ensure()
 	return move if _poses[i].has(move) else MOVES.get(move, move)
+
+
+## Pose da tela de escolha: de frente para a camera, quando o jogador tem a imagem.
+static func menu_pose(i: int, pose: String) -> String:
+	_ensure()
+	var front := "frente_pulo" if pose == "jump" else "frente"
+	return front if _poses[i].has(front) else pose
 
 
 ## Tem a pose sentada para o foguete?

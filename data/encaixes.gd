@@ -39,6 +39,8 @@ const FIT := {
 		"foguete": [1, Vector2(82, 2), Vector2(94, 36), Vector2(62, 78), 46.0, 0.0, 0.05],
 	},
 	"t": {
+		"frente": [0, Vector2(68, 8), Vector2(73, 33), Vector2(72, 76), 46.0, 0.0, 0.0],
+		"frente_pulo": [0, Vector2(65, 8), Vector2(69, 29), Vector2(50, 62), 45.0, -0.10, 0.0],
 		"stand": [2, Vector2(86, 5), Vector2(98, 29), Vector2(62, 62), 46.0, 0.0, 0.05],
 		"run0": [2, Vector2(140, 12), Vector2(155, 36), Vector2(119, 67), 46.0, 0.0, 0.08],
 		"run1": [2, Vector2(142, 14), Vector2(157, 38), Vector2(119, 70), 46.0, 0.0, 0.08],
@@ -54,6 +56,8 @@ const FIT := {
 		"foguete": [1, Vector2(92, 2), Vector2(101, 40), Vector2(60, 90), 48.0, 0.0, 0.05],
 	},
 	"b": {
+		"frente": [0, Vector2(68, 6), Vector2(70, 30), Vector2(66, 72), 52.0, 0.0, 0.0],
+		"frente_pulo": [0, Vector2(61, 5), Vector2(63, 23), Vector2(42, 56), 46.0, -0.08, 0.0],
 		"stand": [2, Vector2(84, 5), Vector2(101, 28), Vector2(65, 56), 46.0, 0.0, 0.05],
 		"run0": [2, Vector2(143, 11), Vector2(159, 34), Vector2(120, 60), 47.0, 0.0, 0.08],
 		"run1": [2, Vector2(143, 13), Vector2(160, 37), Vector2(120, 63), 47.0, 0.0, 0.08],
