@@ -82,6 +82,15 @@ func start(length: float, ease: float, hard: float, seated := false, hands := Ve
 	_director.hold = true
 
 
+## O foguete ja esta embaixo do heroi (chegou pela historia): sobe sem esperar.
+func board() -> void:
+	_st = "mount"
+	_t = 0.5
+	flying = true
+	_rocket.visible = true
+	Sound.play("power")
+
+
 ## O heroi ja esta sentado no foguete?
 func riding() -> bool:
 	return _seated and flying and not (_st == "mount" and _t < 0.45)
@@ -160,13 +169,13 @@ func tick(delta: float, sp: float, playing: bool, pressed: bool, dive: bool) -> 
 					clear = false
 			if clear or _t > 6.0:
 				_st = "mount"
-				_t = 0.0
+				_t = 0.0   # entra de lado nos primeiros 0,5 s e depois sobe
 				flying = true
 				_rocket.visible = true
 				Sound.play("power")
 		"mount":
-			y = lerpf(0.0, -190.0, smoothstep(0.0, 1.0, _t / 0.9))
-			if _t >= 0.9:
+			y = lerpf(0.0, -190.0, smoothstep(0.0, 1.0, (_t - 0.5) / 0.9))
+			if _t >= 1.4:
 				_st = "fly"
 				_t = 0.0
 				_vy = -60.0

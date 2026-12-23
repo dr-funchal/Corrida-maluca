@@ -34,6 +34,7 @@ const Modes = preload("res://data/modes.gd")
 const Voo = preload("res://game/voo.gd")
 const Fuga = preload("res://game/fuga.gd")
 const Descida = preload("res://game/descida.gd")
+const Story = preload("res://game/story.gd")
 const Quests = preload("res://data/quests.gd")
 const Costumes = preload("res://data/costumes.gd")
 const Boss = preload("res://game/boss.gd")
@@ -161,6 +162,8 @@ var voo: Voo                  # modos de jogo no meio da fase (data/modes.gd)
 var fuga: Fuga
 var descida: Descida
 var mid_st := 0               # modo da fase: 0 ainda nao, 1 acontecendo, 2 ja foi
+var story                     # game/story.gd: como cada modo comeca e termina
+var _monster := ""
 var late_done := false        # o segundo modo da fase (Modes.LATE) ja comecou
 var portal: Sprite2D          # Cidade do Outro Lado: atravessado na metade da fase
 var portal_st := 0            # 0 ainda nao, 1 chegando, 2 atravessado
@@ -368,6 +371,13 @@ func _build_world() -> void:
 	fuga.setup(world.obs_root, world.fx_root, director)
 	fuga.caught.connect(_on_caught)
 	fuga.ended.connect(_on_fuga_end)
+	story = Story.new()
+	add_child(story)
+	story.setup(world.obs_root, world.fx_root, director)
+	story.go.connect(_launch_mid)
+	story.say.connect(func(line: String, text: String) -> void:
+		_banner(text.get_slice("!", 0) + "!", 2.4)   # na tela so a primeira parte; a voz conta o resto
+		Sound.say_now(line))
 	portal = Sprite2D.new()
 	portal.visible = false
 	world.obs_root.add_child(portal)
@@ -794,7 +804,7 @@ func _process(delta: float) -> void:
 		world.position = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake * 22.0
 	else:
 		world.position = Vector2.ZERO
-	world.set_cam(fuga.cam)
+	world.set_cam(maxf(fuga.cam, story.cam))
 
 
 # ================================================================ telas extras
@@ -1057,7 +1067,8 @@ func _on_descent_end(clean: bool) -> void:
 	if clean:
 		shield = true
 		Events.shield_collected.emit()
-	_banner("Descida completa!", 1.6)
+	director.hold = false
+	story.leave(Modes.DESCENT[phase])
 	if autotest:
 		print("AUTOTEST descida fase ", phase + 1, " macas=", descida.score, " batidas=", descida.hits, " vidas=", lives)
 
@@ -1067,6 +1078,7 @@ func _stop_modes() -> void:
 	late_done = false
 	voo.stop()
 	fuga.stop()
+	story.stop()
 
 
 ## Voo ou fuga no meio da fase.
@@ -1074,30 +1086,47 @@ func _start_mid(kind: String = Modes.MID[phase]) -> void:
 	mid_st = 1
 	director.rush = false
 	world.snow.gust_on = false
+	director.hold = true
+	_monster = ""
+	var what := ""
 	if kind == "descida":
+		what = Modes.DESCENT[phase]
+	elif kind == "fuga":
+		match world.biome:
+			2:
+				_monster = "bola"
+			Biomes.MANSION:
+				_monster = "mansao"
+				world.dark.set_level(0.2)
+			Biomes.CITY:
+				_monster = "tv"
+				world.other.king.visible = false   # agora ele esta atras do heroi
+			_:
+				_monster = Bosses.IDS[Bosses.idx(phase / 5)]
+		what = _monster
+	story.arrive(kind, what)
+
+
+## A historia terminou de chegar: agora o modo comeca de verdade.
+func _launch_mid(kind: String) -> void:
+	if state != State.PLAY:
+		return
+	director.hold = false
+	if kind == "descida":
+		_flash(Color(1, 1, 1))
 		_start_descent()
 		return
 	var secs := Modes.length(kind, cfg.ease)
 	if kind == "voo":
 		voo.start(secs, cfg.ease, adapt, Avatars.can_ride(sel), Avatars.ride_hands(sel) * Players.hero_scale(sel) if Avatars.can_ride(sel) else Vector2.ZERO)
-		_banner("Voo livre!", 1.6)
+		voo.board()
 		hud.toast("Segure para cima: sobe. Solte: desce!", 3.5)
 		return
-	var monster := ""
-	match world.biome:
-		2:
-			monster = "bola"
-		Biomes.MANSION:
-			monster = "mansao"
-			world.dark.set_level(0.2)
-		Biomes.CITY:
-			monster = "tv"
-			world.other.king.visible = false   # agora ele esta atras do heroi
-		_:
-			monster = Bosses.IDS[Bosses.idx(phase / 5)]
-	fuga.start(secs, cfg.ease, adapt, monster)
+	fuga.start(secs, cfg.ease, adapt, _monster)
+	fuga.dist = (HERO_X - 110.0 - Story.WAKE_X) / (HERO_X - 110.0 + 170.0)
+	fuga.cam = story.cam
+	story.cam = 0.0
 	shake = 0.4
-	_banner("Fuja!", 1.6)
 	hud.toast("Não tropece: ele está atrás de você!", 3.2)
 
 
@@ -1113,6 +1142,8 @@ func _on_voo_end(perfect: bool) -> void:
 	on_ground = true
 	hero_y = 0.0
 	hero_vy = 0.0
+	_banner("Chegamos!", 1.6)
+	Sound.say_now("hist_pouso")
 	if autotest:
 		print("AUTOTEST voo fase ", phase + 1, " argolas=", voo.rings, "/", voo.total)
 	if perfect:
@@ -1139,6 +1170,7 @@ func _on_fuga_end() -> void:
 	if world.other.on:
 		world.other.king.visible = true
 	_banner("Você escapou!", 1.6)
+	Sound.say_now("hist_escapou")
 	_burst(Vector2(HERO_X - 150.0, 430), Color(1.0, 0.9, 0.4), 20, 380.0)
 	if autotest:
 		print("AUTOTEST fuga fase ", phase + 1, " distancia=", snappedf(fuga.dist, 0.01))
@@ -1492,6 +1524,7 @@ func _autopilot() -> void:
 func _update_play(delta: float) -> void:
 	voo.tick(delta, speed * (1.3 if super_t > 0.0 else 1.0), state == State.PLAY, Input.is_action_pressed("jump"), Input.is_action_pressed("duck"))
 	fuga.tick(delta, speed * (1.3 if super_t > 0.0 else 1.0))
+	story.tick(delta, speed * (1.3 if super_t > 0.0 else 1.0))
 	if state != State.PLAY:
 		return
 	if world.biome == Biomes.MANSION and mid_st == 1:
@@ -1552,7 +1585,12 @@ func _update_play(delta: float) -> void:
 			fp.life = 0.4
 			fp.max_life = 0.4
 			fp.grav = 0.0
-	ducking = on_ground and Input.is_action_pressed("duck")
+	if story.holds_hero():   # subindo ou descendo do veiculo
+		hero_y = story.hero_y
+		hero_vy = 0.0
+		on_ground = hero_y > -1.0
+		jump_buf = 0.0
+	ducking = on_ground and Input.is_action_pressed("duck") and not story.holds_hero()
 	if jump_buf > 0.0 and on_ground:
 		hero_vy = JUMP_V * (1.12 if mounted else 1.0) * (0.9 if _low_gravity() else 1.0)
 		on_ground = false
@@ -1566,7 +1604,7 @@ func _update_play(delta: float) -> void:
 		hero_vy = maxf(hero_vy, 2600.0)
 
 	# fisica do heroi
-	if not voo.flying:
+	if not voo.flying and not story.holds_hero():
 		_hero_physics(delta)
 
 	# poderes e invulnerabilidade
@@ -1643,7 +1681,7 @@ func _animate_hero(delta: float, sp: float) -> void:
 	var sup := 1.22 if super_t > 0.0 else 1.0
 	run_t += delta * (6.0 + sp / 60.0)
 	rt.scale = rt.scale.lerp(Vector2(hs * sup, hs * sup), minf(1.0, 15.0 * delta))
-	rt.position = Vector2(HERO_X, GROUND_Y + hero_y)
+	rt.position = Vector2(HERO_X + story.hero_dx, GROUND_Y + hero_y)
 	var pose := "stand"
 	if state == State.OVER:
 		pose = "stand"

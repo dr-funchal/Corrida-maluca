@@ -89,5 +89,24 @@ fig_shop_1|Compre uma fantasia!
 fig_world_1|Termine um mundo da aventura!
 fig_stars_20|Junte vinte estrelas das missões!
 fig_champion|Vença os quatro chefões e termine o jogo!
+hist_foguete|Olha um foguete! Vamos voar!
+hist_pouso|Chegamos! Vamos correr de novo!
+hist_chegou|Chegamos lá embaixo! Bora correr!
+hist_acordou|Ih! Acordou! Corre, corre!
+hist_escapou|O portão fechou! Ufa, escapamos!
+hist_desce_deserto|Um carrinho! Vamos descer as dunas!
+hist_desce_neve|Um trenó! Vamos descer a montanha!
+hist_desce_rio|Uma boia! Vamos descer o rio!
+hist_desce_china|O barco do dragão! Vamos navegar!
+hist_desce_ceu|Uma nuvem! Vamos escorregar no arco-íris!
+hist_desce_restaurante|Uma bandeja! Vamos descer na calda!
+hist_desce_espaco|Um disco voador! Vamos voar para baixo!
+hist_dorme_robo|Psiu! O robô gigante está dormindo...
+hist_dorme_dragao|Psiu! O dragão está dormindo...
+hist_dorme_golem|Psiu! O gigante de pedra está dormindo...
+hist_dorme_fera|Psiu! A fera está dormindo...
+hist_dorme_bola|Olha! Uma bola de neve gigante...
+hist_dorme_mansao|Psiu! O monstro da mansão está dormindo...
+hist_dorme_tv|Psiu! O rei da televisão está dormindo...
 FALAS
 sed -n 's/.*"name": "\([^"]*\)", "prefix": "\([^"]*\)".*/\2|\1/p' data/players.gd | while IFS='|' read -r p n; do fala "nome_$p" "$n!"; done
