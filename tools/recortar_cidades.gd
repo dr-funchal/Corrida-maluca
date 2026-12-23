@@ -47,7 +47,6 @@ func _init() -> void:
 		var dec := _cells(4 * i + 3, 4)
 		for c in 4:
 			_save(dec[c], DECOR[i][c][1], "res://cenarios/%s.png" % DECOR[i][c][0])
-		_strip(CITIES[i], i)
 	var thief := _cells(20, 4)
 	for q: Image in thief:
 		q.flip_x()   # ele foge para a direita
@@ -156,16 +155,19 @@ func _boss(id: String, list: Array) -> void:
 	_frames(run, 340, "m_" + id)
 
 
-## fundo: o panorama sem o piso, um trecho e o seu espelho (emenda perfeita), com o topo esmaecido
+## fundo: o panorama sem o piso, repetido sem espelho (as arvores das duas pontas escondem a emenda)
 func _back(id: String, pan: Image, keep: float, i: int) -> void:
 	var q := pan.get_region(Rect2i(0, 0, pan.get_width(), roundi(pan.get_height() * keep)))
 	var h := 430
 	var w := roundi(q.get_width() * float(h) / q.get_height())
 	q.resize(w, h, Image.INTERPOLATE_LANCZOS)
-	var out := Image.create(w * 2, h, false, Image.FORMAT_RGBA8)
-	out.blit_rect(q, Rect2i(0, 0, w, h), Vector2i.ZERO)
-	q.flip_x()
-	out.blit_rect(q, Rect2i(0, 0, w, h), Vector2i(w, 0))
+	q.convert(Image.FORMAT_RGBA8)
+	var ov := 24
+	var out := q.get_region(Rect2i(0, 0, w - ov, h))
+	for x in ov:
+		var k := float(x) / ov
+		for y in h:
+			out.set_pixel(x, y, q.get_pixel(w - ov + x, y).lerp(q.get_pixel(x, y), k))
 	for y in 60:
 		for x in out.get_width():
 			var c := out.get_pixel(x, y)
@@ -173,21 +175,8 @@ func _back(id: String, pan: Image, keep: float, i: int) -> void:
 			out.set_pixel(x, y, c)
 	out.save_png("res://cenarios/%s_longe.png" % id)
 	for part in [["ladeira", 0.0], ["ladeira2", 1.0]]:   # horizontes da descida
-		var cut := mini(w, h * 1280 / 300)
-		var hill := out.get_region(Rect2i(int(float(w - cut) * float(part[1])), 0, cut, h))
+		var cut := mini(out.get_width(), h * 1280 / 300)
+		var hill := out.get_region(Rect2i(int(float(out.get_width() - cut) * float(part[1])), 0, cut, h))
 		hill.resize(1280, 300, Image.INTERPOLATE_LANCZOS)
 		hill.save_png("res://cenarios/%s_%s.png" % [id, part[0]])
 	print(id, " ", out.get_size())
-
-
-## camada da frente: a mureta e as flores do pe do cenario, que passam mais depressa que o fundo
-func _strip(id: String, _i: int) -> void:
-	var back := Image.load_from_file("res://cenarios/%s_longe.png" % id)
-	var near := back.get_region(Rect2i(0, back.get_height() - 58, back.get_width(), 58))
-	for y in near.get_height():
-		for x in near.get_width():
-			var c := near.get_pixel(x, y)
-			var m := c.lerp(Color("eef6ff"), 0.18)
-			m.a = c.a * minf(1.0, float(y) / 30.0)
-			near.set_pixel(x, y, m)
-	near.save_png("res://cenarios/%s_meio.png" % id)
