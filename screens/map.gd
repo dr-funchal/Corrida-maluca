@@ -155,9 +155,6 @@ func _fill(reached: int) -> void:
 			spr.offset = Vector2(0, -tex.get_height() * 0.5)
 			if beaten:
 				spr.modulate = Color(0.68, 0.68, 0.78)
-		var ride: String = Modes.DESCENT.get((w + 1) * Worlds.PER_WORLD, "")
-		if ride != "":
-			_sprite(load("res://cenarios/%s.png" % RIDES[ride]), STAR_SPOT + off + Vector2(0, -8), 0.34)
 	for p in Worlds.TOTAL:
 		var pos := node_pos(p)
 		var done := Save.phase_stars(_player, p) & 1 != 0
@@ -172,6 +169,8 @@ func _fill(reached: int) -> void:
 		var got := Save.star_count(_player, p)
 		for s in 3:
 			_sprite(STAR_ON if s < got else STAR_OFF, pos + Vector2(-29.0 + float(s) * 29.0, 43.0 if s == 1 else 37.0), 0.46)
+	for p in Modes.DESCENT:   # o brinquedo marca as fases que tem descida
+		_sprite(load("res://cenarios/%s.png" % RIDES[Modes.DESCENT[p]]), node_pos(p) + Vector2(48, -48), 0.2)
 	# a Terra Adormecida espera os mundos de expansao
 	for i in Worlds.PER_WORLD:
 		var q := UiKit.label("?", 44, Color(0.62, 0.48, 0.85), SPOTS[i] + Vector2(float(Worlds.COUNT) * TILE - 50.0, -40.0), Vector2(100, 60))

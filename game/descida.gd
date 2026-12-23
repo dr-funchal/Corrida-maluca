@@ -1,10 +1,11 @@
 extends Node2D
 ## Descida maluca: ladeira vista de tras, em tres pistas (duas para os menores). Setas trocam de pista, OK/cima pula.
 ## O chao e um shader de perspectiva num retangulo so (leve para o Fire TV); o resto sao imagens que crescem.
-## Ninguem perde vida: bater so diminui a velocidade e desfaz o combo.
+## Bater diminui a velocidade e desfaz o combo; o main cobra macas e vida (sinal bumped), como na corrida.
 
 signal finished(clean: bool)
 signal apple(mult: int)
+signal bumped
 
 const ShapeS = preload("res://shape.gd")
 const Art = preload("res://art.gd")
@@ -133,6 +134,9 @@ var _sub: Label
 var _count: Label
 var _bar: ColorRect
 var _photo: Control
+var _status: ShapeS           # coracoes e escudo, como na corrida
+var _lives := 3
+var _shield := false
 
 
 func setup() -> void:
@@ -222,7 +226,29 @@ func setup() -> void:
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(b)
 		_bar = b
+	_status = _shape(func(c: CanvasItem) -> void:
+		for i in _lives:
+			c.draw_set_transform(Vector2(float(i) * 52.0, 0.0), 0.0, Vector2(0.85, 0.85))
+			Art.heart(c)
+		if _shield:
+			c.draw_set_transform(Vector2(float(_lives) * 52.0 + 8.0, 0.0), 0.0, Vector2(0.8, 0.8))
+			Art.shield_item(c)
+		c.draw_set_transform(Vector2.ZERO), self)
+	_status.position = Vector2(62, 140)
+	_status.z_index = 2000
 	visible = false
+
+
+func set_status(lives: int, shield: bool) -> void:
+	_lives = lives
+	_shield = shield
+	_status.queue_redraw()
+
+
+## Macas derrubadas na batida voltam mais a frente, para pegar de novo.
+func scatter(n: int) -> void:
+	for i in n:
+		_add("maca", _lanes[(_free + i / 4) % _lanes.size()], minf(ME + 4.0 + float(i) * 0.6, FAR))
 
 
 func _shape(painter: Callable, parent: Node = null) -> ShapeS:
@@ -531,6 +557,9 @@ func _advance(delta: float) -> void:
 						th["vx"] = 900.0 * (1.0 if _px < 0.0 or (_px < 1.0 and randf() < 0.5) else -1.0)
 						th["z"] = ME + 0.25
 						Sound.play("hit")
+						bumped.emit()
+						if not active:
+							return
 		if th["z"] < 0.72:
 			th["n"].queue_free()
 			_things.remove_at(i)

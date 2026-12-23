@@ -419,6 +419,7 @@ func _build_ui() -> void:
 	descida.setup()
 	descida.finished.connect(_on_descent_end)
 	descida.apple.connect(func(m: int) -> void: Events.apple_collected.emit(m))
+	descida.bumped.connect(_on_descent_hit)
 	hud = Hud.new()
 	ui.add_child(hud)
 	hud.setup()
@@ -999,35 +1000,65 @@ func _on_map_go(p: int) -> void:
 		active_screen = null
 		hud.visible = true
 		world.shadow.visible = true
-		if not _start_descent(p):
-			_begin_phase(p)
+		_begin_phase(p)
 	else:
 		_start_game("normal", p)
-		_start_descent(p)
 
 
-## A caminho de um mundo novo: descida maluca antes da primeira fase dele.
-func _start_descent(p: int) -> bool:
-	if not Modes.DESCENT.has(p):
-		return false
-	phase = p
+## Descida maluca no meio da fase: a corrida para, a ladeira toma a tela e depois a fase continua.
+func _start_descent() -> void:
 	state = State.DESCENT
 	hud.visible = false
 	world.visible = false
-	descida.start(Modes.DESCENT[p], sel, cfg.ease, adapt)
+	descida.start(Modes.DESCENT[phase], sel, cfg.ease, adapt)
+	descida.set_status(lives, shield)
 	Sound._on_biome(descida._th["biome"])
-	return true
+
+
+## Bateu na descida: perde macas (que voltam a frente) e, sem escudo, uma vida. A primeira batida dos menores e de graca.
+func _on_descent_hit() -> void:
+	streak = 0
+	phase_hits += 1
+	_set_mult(1)
+	var before := int(Progress.run.get("apples", 0))
+	_lose_apples()
+	descida.scatter(before - int(Progress.run.get("apples", 0)))
+	if shield:
+		shield = false
+		Events.shield_broken.emit()
+	elif cfg.ease < 0.8 and descida.hits == 1:
+		pass
+	elif not (autotest and "--immortal" in OS.get_cmdline_user_args()):
+		lives -= 1
+		Events.hit_taken.emit(lives)
+	descida.set_status(lives, shield)
+	if lives <= 0:
+		_leave_descent()
+		_game_over()
+
+
+func _leave_descent() -> void:
+	descida.close()
+	world.visible = true
+	hud.visible = true
+	Sound._on_biome(world.biome)
 
 
 func _on_descent_end(clean: bool) -> void:
 	state = State.PLAY
-	world.visible = true
-	hud.visible = true
+	_leave_descent()
+	mid_st = 2
+	director.clear()
+	invul = maxf(invul, 1.5)
+	on_ground = true
+	hero_y = 0.0
+	hero_vy = 0.0
 	if clean:
 		shield = true
+		Events.shield_collected.emit()
+	_banner("Descida completa!", 1.6)
 	if autotest:
-		print("AUTOTEST descida ate a fase ", phase + 1, " macas=", descida.score, " batidas=", descida.hits)
-	_begin_phase(phase)
+		print("AUTOTEST descida fase ", phase + 1, " macas=", descida.score, " batidas=", descida.hits, " vidas=", lives)
 
 
 func _stop_modes() -> void:
@@ -1042,6 +1073,9 @@ func _start_mid() -> void:
 	director.rush = false
 	world.snow.gust_on = false
 	var kind: String = Modes.MID[phase]
+	if kind == "descida":
+		_start_descent()
+		return
 	var secs := Modes.length(kind, cfg.ease)
 	if kind == "voo":
 		voo.start(secs, cfg.ease, adapt, Avatars.can_ride(sel), Avatars.ride_hands(sel) * Players.hero_scale(sel) if Avatars.can_ride(sel) else Vector2.ZERO)
@@ -1692,7 +1726,8 @@ func _lose_apples() -> void:
 		return
 	var n := mini(have, clampi(ceili(float(have) * 0.2), 3, 15))
 	Progress.lose_apples(n)
-	director.scatter_apples(_hero_center(), n)
+	if state != State.DESCENT:   # na descida, as macas voltam na propria ladeira
+		director.scatter_apples(_hero_center(), n)
 	Events.apples_lost.emit(n)
 	hud.toast("-%d maçã%s: pegue de volta!" % [n, "" if n == 1 else "s"], 1.8)
 
