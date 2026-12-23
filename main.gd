@@ -356,7 +356,7 @@ func _build_world() -> void:
 	finish_node.visible = false
 	voo = Voo.new()
 	add_child(voo)
-	voo.setup(world.obs_root, world.fx_root, director)
+	voo.setup(world.obs_root, world.fx_root, world.hero_root, director)
 	voo.ringed.connect(_on_ring)
 	voo.bumped.connect(func() -> void:
 		if invul <= 0.0 and super_t <= 0.0 and cfg.collisions:
@@ -1044,7 +1044,7 @@ func _start_mid() -> void:
 	var kind: String = Modes.MID[phase]
 	var secs := Modes.length(kind, cfg.ease)
 	if kind == "voo":
-		voo.start(secs, cfg.ease, adapt)
+		voo.start(secs, cfg.ease, adapt, Avatars.can_ride(sel), Avatars.ride_hands(sel) * Players.hero_scale(sel) if Avatars.can_ride(sel) else Vector2.ZERO)
 		_banner("Voo livre!", 1.6)
 		hud.toast("Segure para cima: sobe. Solte: desce!", 3.5)
 		return
@@ -1626,7 +1626,10 @@ func _animate_hero(delta: float, sp: float) -> void:
 	if not act.is_empty():
 		pose = act["pose"] if not mounted else {"cima": "jump", "baixo": "duck", "poder": "jump"}.get(act["pose"], act["pose"])
 		pose = Avatars.move_pose(sel, pose)
-	if mounted:
+	var riding: bool = voo.riding() and act.is_empty()
+	if riding:
+		pose = "foguete"
+	elif mounted:
 		match pose:
 			"stand":
 				pose = "mstand"
@@ -1640,6 +1643,9 @@ func _animate_hero(delta: float, sp: float) -> void:
 				pose = "m%d" % (int(run_t * 1.2) % Avatars.MOUNT_N)
 	Avatars.set_pose(hero, pose, sel)
 	rt.rotation = 0.0
+	if riding:
+		rt.position = voo.seat()
+		rt.rotation = voo.lean()
 	if not act.is_empty():
 		# gira em volta da barriga, nao dos pes
 		var mid := Vector2(0, -85.0)
@@ -1658,7 +1664,7 @@ func _animate_hero(delta: float, sp: float) -> void:
 	if shield_node != null:
 		shield_node.visible = shield
 		if shield:
-			shield_node.position = rt.position + Vector2(0, -80.0)
+			shield_node.position = rt.position + Vector2(0, -35.0 if riding else -80.0)
 			var sc2 := 1.0 + 0.05 * sin(t * 9.0)
 			shield_node.scale = Vector2(sc2, sc2)
 	# sombra
@@ -1667,7 +1673,7 @@ func _animate_hero(delta: float, sp: float) -> void:
 	world.shadow.modulate.a = 1.0 - 0.5 * lift
 	if aura_node != null and super_t > 0.0:
 		aura_node.visible = true
-		aura_node.position = rt.position + Vector2(0, -82.0)
+		aura_node.position = rt.position + Vector2(0, -35.0 if riding else -82.0)
 		var ap := 1.0 + 0.12 * sin(t * 12.0)
 		aura_node.scale = Vector2(ap, ap)
 		if super_t < 1.8:

@@ -21,6 +21,7 @@ const FIT := {
 		"baixo": [1, Vector2(73, 6), Vector2(94, 57), Vector2(50, 79), 70.0, 0.0, -0.05],
 		"poder": [2, Vector2(96, 6), Vector2(116, 47), Vector2(62, 68), 67.0, 0.0, 0.25],
 		"mduck": [2, Vector2(352, 3), Vector2(382, 54), Vector2(300, 58), 73.0, 0.05, 0.95],
+		"foguete": [2, Vector2(32, 2), Vector2(56, 33), Vector2(14, 74), 57.0, 0.0, 0.05],
 	},
 	"a": {
 		"stand": [0, Vector2(69, 5), Vector2(68, 44), Vector2(68, 76), 54.0, 0.0, 0.0],
@@ -35,6 +36,7 @@ const FIT := {
 		"baixo": [1, Vector2(93, 5), Vector2(104, 51), Vector2(74, 74), 60.0, -0.05, -0.05],
 		"poder": [2, Vector2(123, 5), Vector2(142, 49), Vector2(81, 64), 60.0, 0.05, 0.25],
 		"mduck": [2, Vector2(394, 4), Vector2(416, 59), Vector2(338, 62), 66.0, 0.10, 0.95],
+		"foguete": [1, Vector2(82, 2), Vector2(94, 36), Vector2(62, 78), 46.0, 0.0, 0.05],
 	},
 	"t": {
 		"stand": [2, Vector2(86, 5), Vector2(98, 29), Vector2(62, 62), 46.0, 0.0, 0.05],
@@ -49,6 +51,7 @@ const FIT := {
 		"baixo": [2, Vector2(94, 6), Vector2(109, 30), Vector2(66, 60), 47.0, 0.0, -0.05],
 		"poder": [2, Vector2(119, 6), Vector2(132, 32), Vector2(91, 60), 47.0, 0.0, 0.10],
 		"mduck": [1, Vector2(387, 3), Vector2(402, 43), Vector2(332, 50), 56.0, 0.05, 0.95],
+		"foguete": [1, Vector2(92, 2), Vector2(101, 40), Vector2(60, 90), 48.0, 0.0, 0.05],
 	},
 	"b": {
 		"stand": [2, Vector2(84, 5), Vector2(101, 28), Vector2(65, 56), 46.0, 0.0, 0.05],
@@ -63,6 +66,7 @@ const FIT := {
 		"baixo": [2, Vector2(84, 6), Vector2(100, 35), Vector2(51, 57), 47.0, 0.05, -0.05],
 		"poder": [2, Vector2(101, 6), Vector2(117, 29), Vector2(69, 53), 47.0, 0.0, 0.10],
 		"mduck": [1, Vector2(387, 3), Vector2(407, 41), Vector2(335, 42), 58.0, 0.05, 0.95],
+		"foguete": [1, Vector2(38, 2), Vector2(52, 36), Vector2(8, 86), 56.0, 0.0, 0.05],
 	},
 }
 ## [vista, olhos e ombro a partir do topo do cabelo, largura da cabeca]
@@ -71,4 +75,11 @@ const MOUNT := {
 	"a": [1, Vector2(20, 42), Vector2(-36, 74), 50.0],
 	"t": [1, Vector2(8, 29), Vector2(-32, 60), 42.0],
 	"b": [1, Vector2(11, 30), Vector2(-42, 44), 47.0],
+}
+## Montado no foguete: [assento, maos] na imagem PREFIXO_foguete.png
+const RIDE := {
+	"g": [Vector2(22, 130), Vector2(80, 92)],
+	"a": [Vector2(70, 143), Vector2(126, 104)],
+	"t": [Vector2(72, 160), Vector2(136, 118)],
+	"b": [Vector2(26, 160), Vector2(86, 118)],
 }

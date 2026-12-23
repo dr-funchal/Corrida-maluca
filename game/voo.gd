@@ -10,6 +10,7 @@ const GROUND_Y := 596.0
 const HERO_X := 270.0
 const TOP := -340.0
 const LOW := -70.0
+const SADDLE := Vector2(-14, -27)   # assento da sela, a partir do meio do foguete
 
 var active := false
 var flying := false
@@ -30,9 +31,13 @@ var _things: Array = []    # {n, front, x, y, y0, amp, ph, ring, done}
 var _obs_root: Node2D
 var _fx_root: Node2D
 var _rocket: Sprite2D
+var _hero_root: Node2D
+var _bar: Line2D          # guidao dourado, ate as maos de quem vai montado
+var _seated := false
 
 
-func setup(obs_root: Node2D, fx_root: Node2D, director) -> void:
+func setup(obs_root: Node2D, fx_root: Node2D, hero_root: Node2D, director) -> void:
+	_hero_root = hero_root
 	_obs_root = obs_root
 	_fx_root = fx_root
 	_director = director
@@ -40,11 +45,28 @@ func setup(obs_root: Node2D, fx_root: Node2D, director) -> void:
 	_rocket.texture = load("res://cenarios/foguete.png")
 	_rocket.scale = Vector2(0.95, 0.95)
 	_rocket.visible = false
+	_bar = Line2D.new()
+	_bar.width = 7.0
+	_bar.default_color = Color(0.93, 0.68, 0.18)
+	_bar.joint_mode = Line2D.LINE_JOINT_ROUND
+	_bar.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	_bar.end_cap_mode = Line2D.LINE_CAP_ROUND
+	_rocket.add_child(_bar)
 	fx_root.add_child(_rocket)
 
 
-func start(length: float, ease: float, hard: float) -> void:
+## seated: ha pose sentada, entao o foguete fica atras do heroi. hands: as maos a partir do assento, ja na escala do jogo.
+func start(length: float, ease: float, hard: float, seated := false, hands := Vector2.ZERO) -> void:
 	stop()
+	_seated = seated
+	var home := _hero_root if seated else _fx_root
+	if _rocket.get_parent() != home:
+		_rocket.reparent(home, false)
+	if seated:
+		home.move_child(_rocket, 0)
+	_bar.visible = seated
+	var grip := SADDLE + hands / _rocket.scale.x
+	_bar.points = PackedVector2Array([Vector2(46, -30), grip + Vector2(3, 5), grip + Vector2(0, -5)])
 	active = true
 	_len = length
 	_ease = ease
@@ -58,6 +80,19 @@ func start(length: float, ease: float, hard: float) -> void:
 	_way = -200.0
 	_next = 0.0
 	_director.hold = true
+
+
+## O heroi ja esta sentado no foguete?
+func riding() -> bool:
+	return _seated and flying and not (_st == "mount" and _t < 0.45)
+
+
+func seat() -> Vector2:
+	return _rocket.transform * SADDLE
+
+
+func lean() -> float:
+	return _rocket.rotation
 
 
 func stop() -> void:

@@ -65,6 +65,9 @@ static func _load_poses(i: int) -> Dictionary:
 		var mp := "res://montaria/%s_m%d.png" % [pre, m]
 		if ResourceLoader.exists(mp):
 			d["m%d" % m] = load(mp)
+	var fp := "res://personagens/%s_foguete.png" % pre
+	if Fits.RIDE.has(pre) and ResourceLoader.exists(fp):
+		d["foguete"] = load(fp)
 	# deitado na montaria, para passar por baixo dos obstaculos
 	var dp := "res://montaria/%s_mduck.png" % pre
 	if ResourceLoader.exists(dp):
@@ -75,6 +78,26 @@ static func _load_poses(i: int) -> Dictionary:
 static func move_pose(i: int, move: String) -> String:
 	_ensure()
 	return move if _poses[i].has(move) else MOVES.get(move, move)
+
+
+## Tem a pose sentada para o foguete?
+static func can_ride(i: int) -> bool:
+	_ensure()
+	return _poses[i].has("foguete")
+
+
+## Maos de quem vai no foguete, relativas ao assento.
+static func ride_hands(i: int) -> Vector2:
+	var r: Array = Fits.RIDE[Players.LIST[i]["prefix"]]
+	return r[1] - r[0]
+
+
+## Canto da imagem em relacao a origem do heroi: o meio dos pes ou, no foguete, o assento.
+static func _corner(i: int, key: String) -> Vector2:
+	if key == "foguete":
+		return -(Fits.RIDE[Players.LIST[i]["prefix"]][0] as Vector2)
+	var tex: Texture2D = _poses[i][key]
+	return Vector2(-tex.get_width() / 2.0, -tex.get_height() + 4.0)
 
 
 static func has_mount(i: int) -> bool:
@@ -125,8 +148,7 @@ static func set_pose(h: Dictionary, pose: String, i: int) -> void:
 	var tex: Texture2D = _poses[i][key]
 	var spr: Sprite2D = h["spr"]
 	spr.texture = tex
-	# a origem do heroi fica no meio dos pes
-	spr.offset = Vector2(-tex.get_width() / 2.0, -tex.get_height() + 4.0)
+	spr.offset = _corner(i, key)
 	var m := 0.85 if (pose == "duck" or (pose == "mduck" and key != "mduck")) else 1.0
 	spr.scale = Vector2(m, m)
 	_place_costumes(h, key, i, m)
@@ -202,8 +224,7 @@ static func rig(i: int, key: String) -> Dictionary:
 	if _anchors.has(ck):
 		return _anchors[ck]
 	var pre: String = Players.LIST[i]["prefix"]
-	var tex: Texture2D = _poses[i][key]
-	var o := Vector2(-tex.get_width() / 2.0, -tex.get_height() + 4.0)
+	var o := _corner(i, key)
 	var r := {}
 	var mounted := key.begins_with("m")
 	if Fits.FIT.has(pre) and Fits.FIT[pre].has(key):
