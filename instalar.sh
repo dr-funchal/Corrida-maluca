@@ -13,5 +13,5 @@ echo ">> Conectando em $IP:5555 (aceite o pedido de depuracao na TV, se aparecer
 echo ">> Instalando..."
 "$ADB" -s "$IP:5555" install -r "$APK"
 echo ">> Abrindo o jogo..."
-"$ADB" -s "$IP:5555" shell monkey -p br.corridamaluca.jogo -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+"$ADB" -s "$IP:5555" shell am start -n br.corridamaluca.jogo/com.godot.game.GodotAppTvLauncher >/dev/null 2>&1 || true
 echo "Pronto! Procure 'Corrida Maluca' em Seus apps e canais."
