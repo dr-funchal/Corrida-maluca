@@ -1070,11 +1070,10 @@ func _stop_modes() -> void:
 
 
 ## Voo ou fuga no meio da fase.
-func _start_mid() -> void:
+func _start_mid(kind: String = Modes.MID[phase]) -> void:
 	mid_st = 1
 	director.rush = false
 	world.snow.gust_on = false
-	var kind: String = Modes.MID[phase]
 	if kind == "descida":
 		_start_descent()
 		return
@@ -1218,9 +1217,9 @@ func _update_phase(delta: float, sp: float) -> void:
 	if mid_st == 0 and Modes.MID.has(phase) and phase_t > length * (Modes.AT_CITY if world.biome == Biomes.CITY else Modes.AT) and not portal.visible and portal_st != 1 and not director.raining():
 		_start_mid()
 		return
-	if mid_st == 2 and not late_done and Modes.LATE.has(phase) and phase_t > length * float(Modes.LATE[phase]) and not fuga.active and not director.raining():
+	if mid_st == 2 and not late_done and Modes.LATE.has(phase) and phase_t > length * Modes.LATE_AT and not fuga.active and not director.raining():
 		late_done = true
-		_start_descent()
+		_start_mid(Modes.LATE[phase])
 		return
 	world.storm_on = world.biome == 1 and fmod(phase_t, 18.0) > 7.0 and fmod(phase_t, 18.0) < 14.0
 	if world.biome == Biomes.WINTER:
