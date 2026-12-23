@@ -136,6 +136,16 @@ func _back(id: String, y0: int, y1: int) -> void:
 			c.a *= float(y) / 70.0
 			out.set_pixel(x, y, c)
 	out.save_png("res://cenarios/%s_longe.png" % id)
+	# camada da frente (ondas, corais, plantas): anda mais depressa e da a sensacao de movimento
+	var mist: Color = {"piratas": Color("dff6ff"), "mar": Color("7fe0f0"), "dinos": Color("ffe9c0"), "templo": Color("fff0c0")}[id]
+	var near := out.get_region(Rect2i(0, h - 72, out.get_width(), 72))
+	for y in near.get_height():
+		for x in near.get_width():
+			var c := near.get_pixel(x, y)
+			var m := c.lerp(mist, 0.24)
+			m.a = c.a * minf(1.0, float(y) / 40.0)
+			near.set_pixel(x, y, m)
+	near.save_png("res://cenarios/%s_meio.png" % id)
 	var hill := out.get_region(Rect2i(0, 0, mini(out.get_width(), h * 1280 / 300), h))
 	hill.resize(1280, 300, Image.INTERPOLATE_LANCZOS)   # horizonte das descidas
 	hill.save_png("res://cenarios/%s_ladeira.png" % id)

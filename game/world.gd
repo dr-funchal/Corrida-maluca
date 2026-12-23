@@ -25,6 +25,8 @@ var biome := 0
 var cycle := 0.13        # ponto do dia (0..1); 0.13 = manha
 var night := 0.0         # 0 dia .. 1 noite
 var scroll := 0.0
+var _far_rate := 0.07    # quanto as faixas 3D andam em relacao ao chao
+var _mid_rate := 0.25
 
 var obs_root: Node2D
 var item_root: Node2D
@@ -139,14 +141,18 @@ func _set_pictures() -> void:
 		id = ""
 	var full := id != "" and ResourceLoader.exists("res://cenarios/%s_chao.png" % id)   # sem chao pintado: usa o do codigo
 	for i in 3:
-		var has := id != "" and (i == 0 or full)
+		var has := id != "" and (i == 0 or full or (i == 1 and ResourceLoader.exists("res://cenarios/%s_meio.png" % id)))
 		_layers[i].visible = has
 		_layers[i].texture = load("res://cenarios/%s_%s.png" % [id, ["longe", "meio", "chao"][i]]) if has else null
 		if has:
 			_layers[i].position.y = LAYER_BOTTOM[i] - _layers[i].texture.get_height()
 	_layers[0].modulate = Color(1, 1, 1, 0.74) if biome >= Biomes.PIRATES else Color.WHITE   # mais suave: os obstaculos aparecem
 	if id != "" and not full:
-		_layers[0].position.y = GROUND_Y + 6.0 - _layers[0].texture.get_height()
+		for i in 2:   # sem chao pintado: as duas faixas encostam no chao do codigo
+			if _layers[i].texture != null:
+				_layers[i].position.y = GROUND_Y + 6.0 - _layers[i].texture.get_height()
+	_far_rate = 0.07 if full else 0.18
+	_mid_rate = 0.25 if full else 0.55
 	for n in _far + _mid:
 		n.visible = id == ""
 	for n in _ground:
@@ -213,7 +219,9 @@ func update(delta: float, speed: float) -> void:
 		_ground[i].position.x = float(i) * W - go
 	for i in 3:
 		if _layers[i].texture != null:
-			_layers[i].region_rect = Rect2([fo, mo, go][i], 0, W, _layers[i].texture.get_height())
+			# volta ao comeco na largura da propria imagem (nem todas tem 1280), senao o fundo salta
+			var off := fmod(scroll * [_far_rate, _mid_rate, 1.0][i], float(_layers[i].texture.get_width()))
+			_layers[i].region_rect = Rect2(off, 0, W, _layers[i].texture.get_height())
 	for cl in _clouds:
 		cl.position.x -= (14.0 + speed * 0.04) * delta
 		if cl.position.x < -160.0:
