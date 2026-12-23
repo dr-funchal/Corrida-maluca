@@ -36,16 +36,50 @@ const LIST := [
 	{"id": "orion", "slot": "mount", "name": "Orion, o leopardo", "price": 250},
 ]
 
-## como cada peca veste: [tamanho, dx, dy, dx a mais quando esta de lado] a partir do encaixe (topo da cabeca, olhos ou costas)
+## Como cada peca veste, a partir dos pontos de data/encaixes.gd:
+## [ponto da figura que encosta no heroi (px), largura de referencia da figura (px), tamanho, deslocamento].
+## Tamanho e deslocamento sao medidos na largura da cabeca (cabeca e rosto) ou do corpo (costas).
 const WEAR := {
-	"party": [84.0, 0.0, -25.0], "crown": [78.0, 0.0, -18.0], "wizard": [104.0, 0.0, -31.0],
-	"cap": [118.0, 4.0, -7.0], "pirate": [120.0, 0.0, -15.0], "chef": [120.0, 0.0, -26.0], "unicorn": [105.0, 0.0, -10.0],
-	"catears": [105.0, 0.0, -10.0], "cowboy": [134.0, 0.0, -17.0], "viking": [128.0, 0.0, -12.0], "bow": [62.0, -16.0, 2.0],
-	"glasses": [66.0, 0.0, 0.0], "heartglasses": [70.0, 0.0, 0.0], "starglasses": [74.0, 0.0, 0.0],
-	"clownnose": [28.0, 0.0, 14.0, 13.0], "mustache": [44.0, 0.0, 22.0, 3.0],
-	"cape": [130.0, -12.0, 32.0], "angel": [190.0, -8.0, -4.0], "butterfly": [170.0, -8.0, 0.0],
-	"jetpack": [160.0, -16.0, 6.0], "backpack": [150.0, -18.0, 8.0], "shell": [158.0, -14.0, 18.0],
+	"party": [Vector2(127, 215), 150.0, 0.80, Vector2(0, 0.12)],
+	"cap": [Vector2(112, 190), 145.0, 1.10, Vector2(0, 0.42)],
+	"crown": [Vector2(127, 208), 175.0, 0.94, Vector2(0, 0.24)],
+	"bow": [Vector2(127, 150), 220.0, 0.66, Vector2(-0.26, 0.14)],
+	"chef": [Vector2(127, 208), 130.0, 0.98, Vector2(0, 0.26)],
+	"wizard": [Vector2(127, 204), 135.0, 0.98, Vector2(0, 0.26)],
+	"catears": [Vector2(127, 152), 185.0, 1.06, Vector2(0, 0.0)],
+	"cowboy": [Vector2(128, 190), 110.0, 0.92, Vector2(0, 0.26)],
+	"pirate": [Vector2(128, 192), 220.0, 1.60, Vector2(0, 0.28)],
+	"unicorn": [Vector2(127, 158), 182.0, 1.06, Vector2(0, 0.0)],
+	"viking": [Vector2(128, 200), 155.0, 1.12, Vector2(0, 0.38)],
+	"glasses": [Vector2(127, 130), 218.0, 0.90, Vector2(0, 0)],
+	"heartglasses": [Vector2(127, 130), 218.0, 0.94, Vector2(0, 0)],
+	"starglasses": [Vector2(127, 130), 218.0, 1.00, Vector2(0, 0)],
+	"clownnose": [Vector2(127, 130), 143.0, 0.26, Vector2(0, 0.22)],
+	"mustache": [Vector2(127, 132), 218.0, 0.52, Vector2(0, 0.35)],
+	"cape": [Vector2(127, 62), 200.0, 2.50, Vector2(0, -0.08)],
+	"angel": [Vector2(127, 135), 190.0, 3.20, Vector2(0, 0.10)],
+	"butterfly": [Vector2(124, 125), 212.0, 3.10, Vector2(0, 0.15)],
+	"jetpack": [Vector2(127, 100), 150.0, 1.60, Vector2(0, 0.10)],
+	"backpack": [Vector2(127, 100), 140.0, 1.60, Vector2(0, 0.10)],
+	"shell": [Vector2(127, 110), 205.0, 2.30, Vector2(0, 0.20)],
 }
+## de lado: figura propria (cenarios/v_<id>.png) para o que muda de forma
+const SIDE := {
+	"glasses": [Vector2(110, 81), 100.0, 0.52, Vector2(-0.05, 0)],
+	"heartglasses": [Vector2(110, 81), 100.0, 0.54, Vector2(-0.05, 0)],
+	"starglasses": [Vector2(110, 81), 100.0, 0.58, Vector2(-0.05, 0)],
+	"mustache": [Vector2(100, 66), 100.0, 0.36, Vector2(0.07, 0.32)],
+	"cape": [Vector2(272, 42), 250.0, 2.50, Vector2(0.28, -0.14)],
+	"angel": [Vector2(262, 238), 200.0, 2.35, Vector2(0.10, 0.22)],
+	"butterfly": [Vector2(262, 228), 215.0, 2.30, Vector2(0.10, 0.22)],
+	"jetpack": [Vector2(165, 110), 125.0, 1.00, Vector2(-0.02, 0.30)],
+	"backpack": [Vector2(160, 100), 125.0, 1.10, Vector2(0.02, 0.28)],
+	"shell": [Vector2(185, 130), 165.0, 1.30, Vector2(0.08, 0.42)],
+}
+const NOSE_SIDE := Vector2(0.13, 0.18)
+const NOSE_TURN := Vector2(0.05, 0.21)
+const WINGS := ["angel", "butterfly"]
+const PACKS := ["backpack", "jetpack", "shell"]   # de lado passam na frente do cabelo comprido, senao sumiriam
 
 ## companheiro -> figura de lado em icones/
 const PETS := {"toto": "pet_toto", "kitten": "kitten", "bunny": "bunny", "dino": "dino"}

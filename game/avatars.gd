@@ -7,6 +7,7 @@ const UiKit = preload("res://screens/ui_kit.gd")
 const ShapeS = preload("res://shape.gd")
 const Art = preload("res://art.gd")
 const Costumes = preload("res://data/costumes.gd")
+const Fits = preload("res://data/encaixes.gd")
 const MOUNT_N := 8   # quadros de corrida montado (montaria/<prefixo>_m0..m7.png)
 
 const POSES := ["stand", "duck", "jump", "slide"]
@@ -185,43 +186,88 @@ static func apply_costumes(h: Dictionary, i: int, try_on: String = "") -> void:
 			id = try_on
 		elif id == "" or not Save.owns(i, id):
 			continue
-		var n := Node2D.new()   # a mesma figura 3D da loja
-		var w: Array = Costumes.WEAR[id]
-		n.add_child(UiKit.icon(id, Vector2(w[1], w[2]), w[0]))
-		n.set_meta("side", w[3] if w.size() > 3 else 0.0)
+		var n := Node2D.new()   # a origem do no e o ponto que encosta no heroi
+		n.add_child(Sprite2D.new())
+		n.set_meta("id", id)
 		root.add_child(n)
-		if slot == "back":
-			root.move_child(n, 0)
 		h["costumes"][slot] = n
 	var cur: String = h["pose"]
 	h["pose"] = ""
 	set_pose(h, cur if cur != "" else "stand", i)
 
 
+## Medidas da pose 'key' do jogador 'i', relativas a origem do heroi (centro dos pes).
+static func rig(i: int, key: String) -> Dictionary:
+	var ck := "rig%d_%s" % [i, key]
+	if _anchors.has(ck):
+		return _anchors[ck]
+	var pre: String = Players.LIST[i]["prefix"]
+	var tex: Texture2D = _poses[i][key]
+	var o := Vector2(-tex.get_width() / 2.0, -tex.get_height() + 4.0)
+	var r := {}
+	var mounted := key.begins_with("m")
+	if Fits.FIT.has(pre) and Fits.FIT[pre].has(key):
+		var f: Array = Fits.FIT[pre][key]
+		r = {"view": f[0], "head": f[1] + o, "eyes": f[2] + o, "back": f[3] + o, "w": f[4], "tilt": f[5], "lean": f[6], "u": Fits.BODY}
+	else:
+		var a := head_anchor(i, key)
+		var m: Array = Fits.MOUNT.get(pre, [1, Vector2(18, 36), Vector2(-28, 64), 54.0]) if mounted else [2, Vector2(18, 34), Vector2(-24, 66), 54.0]
+		if key == "stand" and Players.LIST[i].get("front", false):
+			m = [0, Vector2(0, 42), Vector2(0, 76), 54.0]
+		r = {"view": m[0], "head": a, "eyes": a + m[1], "back": a + m[2], "w": m[3], "tilt": 0.0, "lean": 0.15 if mounted else 0.05, "u": Fits.BODY_MOUNT if mounted else Fits.BODY}
+	_anchors[ck] = r
+	return r
+
+
 static func _place_costumes(h: Dictionary, key: String, i: int, m: float) -> void:
 	if not h.has("costumes") or h["costumes"].is_empty():
 		return
-	var a := head_anchor(i, key) * m
-	var cs: Dictionary = h["costumes"]
-	# montado, o cavaleiro e menor na imagem: as fantasias encolhem junto
-	var k := (0.72 if key.begins_with("m") else 1.0) * m
-	for slot in cs:
-		cs[slot].scale = Vector2(k, k)
-	if cs.has("head"):
-		cs["head"].position = a + Vector2(2, 2) * k
-	# quem posa de frente para a camera ("front" em data/players.gd) tem o rosto no meio
-	var front: bool = key == "stand" and Players.LIST[i].get("front", false)
-	if cs.has("face"):
-		cs["face"].position = a + Vector2(0.0 if front else 16.0 + float(cs["face"].get_meta("side", 0.0)), 36.0 if front else 30.0) * k
-	if cs.has("back"):
-		cs["back"].position = a + Vector2(0 if front else -18, 72 if front else 56) * k
-		if key == "mduck":
-			cs["back"].position = a + Vector2(-110, 50)
+	var r := rig(i, key)
+	var view: int = r["view"]
+	for slot in h["costumes"]:
+		var n: Node2D = h["costumes"][slot]
+		var id: String = n.get_meta("id")
+		# oculos e bigode so mudam de figura no perfil; o que vai nas costas, sempre que nao esta de frente
+		var side: bool = Costumes.SIDE.has(id) and (view == 2 or (view == 1 and slot == "back"))
+		var wear: Array = Costumes.SIDE[id] if side else Costumes.WEAR[id]
+		var spr: Sprite2D = n.get_child(0)
+		spr.texture = load("res://cenarios/v_%s.png" % id if side else "res://icones/%s.png" % id)
+		var unit: float = r["u"] if slot == "back" else r["w"]
+		var k: float = unit * float(wear[2]) / float(wear[1])
+		spr.scale = Vector2(k * (0.86 if slot == "face" and view == 1 and id != "clownnose" else 1.0), k)
+		spr.position = (spr.texture.get_size() * 0.5 - (wear[0] as Vector2)) * spr.scale
+		var off: Vector2 = wear[3]
+		if id == "clownnose" and view > 0:
+			off = Costumes.NOSE_SIDE if view == 2 else Costumes.NOSE_TURN
+		var turn: float = r["lean"] if slot == "back" else r["tilt"]
+		var flat: bool = turn > 0.9   # deitado no bicho
+		if id == "cape":
+			turn *= 0.55 if flat else 0.35
+			if flat:
+				off.y -= 0.12
+				spr.scale *= 0.8
+				spr.position *= 0.8
+		elif id in Costumes.WINGS and turn > 0.4:   # abaixado: as asas encolhem e dobram para tras
+			turn = -0.4 if flat else -0.6
+			off.y -= 0.42 if flat else 0.25
+			spr.scale *= 0.72 if flat else 0.82
+			spr.position *= 0.72 if flat else 0.82
+		n.position = ((r[{"head": "head", "face": "eyes", "back": "back"}[slot]] as Vector2) + (off * unit).rotated(turn)) * m
+		n.scale = Vector2(m, m)
+		n.rotation = turn
+		n.set_meta("turn", turn)
+		if slot == "back":
+			var body: Node = h["spr"]
+			if (side and id in Costumes.PACKS) != (n.get_index() > body.get_index()):
+				n.get_parent().move_child(n, body.get_index())
 
 
+## Capa e asas balancam; o resto fica firme nas costas.
 static func tick_costumes(h: Dictionary, t: float) -> void:
 	if h.has("costumes") and h["costumes"].has("back"):
-		h["costumes"]["back"].rotation = sin(t * 9.0) * 0.12 - 0.05
+		var n: Node2D = h["costumes"]["back"]
+		var amp: float = {"cape": 0.07, "angel": 0.16, "butterfly": 0.18}.get(n.get_meta("id"), 0.02)
+		n.rotation = float(n.get_meta("turn", 0.0)) + sin(t * 9.0) * amp
 
 
 static func build_hero(i: int, parent: Node, with_costumes: bool = false) -> Dictionary:
