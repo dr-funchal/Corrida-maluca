@@ -136,4 +136,7 @@ func _back(id: String, y0: int, y1: int) -> void:
 			c.a *= float(y) / 70.0
 			out.set_pixel(x, y, c)
 	out.save_png("res://cenarios/%s_longe.png" % id)
+	var hill := out.get_region(Rect2i(0, 0, mini(out.get_width(), h * 1280 / 300), h))
+	hill.resize(1280, 300, Image.INTERPOLATE_LANCZOS)   # horizonte das descidas
+	hill.save_png("res://cenarios/%s_ladeira.png" % id)
 	print(id, " ", out.get_size())

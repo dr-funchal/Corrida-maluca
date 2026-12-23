@@ -13,16 +13,20 @@ const Fuga = preload("res://game/fuga.gd")
 
 const GROUND_Y := 596.0
 const HERO_X := 270.0
+const THIEF_LINES := {"papagaio": "Ei! O papagaio pegou as maçãs!", "peixe": "Ei! O peixe pegou as maçãs!", "filhote": "Ei! O dinossaurinho pegou as maçãs!",
+	"macaco": "Ei! O macaco pegou as maçãs!", "raposa": "Ei! A raposa pegou as maçãs!", "pinguim": "Ei! O pinguim pegou as maçãs!", "pandav": "Ei! O panda pegou as maçãs!"}
+const CANNON_LINES := {"canhao_bolas": "Um canhão de bolinhas! Acerte os alvos!", "canhao_agua": "Um canhão de água! Apague as tochas!"}
 const WAKE_X := -60.0      # onde o gigante acorda: o mesmo ponto em que a perseguicao o desenha
 const CAM := 190.0
 
 ## tema da descida -> [frase na tela, fala]
 const RIDE_LINES := {"deserto": "Um carrinho! Vamos descer as dunas!", "neve": "Um trenó! Vamos descer a montanha!",
 	"rio": "Uma boia! Vamos descer o rio!", "china": "O barco do dragão! Vamos navegar!", "ceu": "Uma nuvem! Vamos escorregar no arco-íris!",
-	"restaurante": "Uma bandeja! Vamos descer na calda!", "espaco": "Um disco voador! Vamos voar para baixo!"}
+	"restaurante": "Uma bandeja! Vamos descer na calda!", "espaco": "Um disco voador! Vamos voar para baixo!",
+	"pirata": "Um barco! Vamos descer a cachoeira!", "mar": "Uma tartaruga! Vamos nadar com ela!", "mina": "Um carrinho! Vamos entrar na caverna!"}
 const SLEEP_LINES := {"robo": "Psiu! O robô gigante está dormindo...", "dragao": "Psiu! O dragão está dormindo...",
 	"golem": "Psiu! O gigante de pedra está dormindo...", "fera": "Psiu! A fera está dormindo...",
-	"bola": "Olha! Uma bola de neve gigante...", "mansao": "Psiu! O monstro da mansão está dormindo...", "tv": "Psiu! O rei da televisão está dormindo..."}
+	"bola": "Olha! Uma bola de neve gigante...", "mansao": "Psiu! O monstro da mansão está dormindo...", "tv": "Psiu! O rei da televisão está dormindo...", "rex": "Psiu! O tiranossauro está dormindo..."}
 
 var cam := 0.0
 var hero_y := 0.0
@@ -79,7 +83,7 @@ func stop() -> void:
 		_zz.visible = false
 
 
-## kind: "voo", "descida" ou "fuga". what: tema da descida ou o monstro da fuga.
+## kind: "voo", "descida", "fuga", "ladrao" ou "canhao". what: tema, monstro, ladrao ou canhao.
 func arrive(kind: String, what: String = "") -> void:
 	stop()
 	_kind = kind
@@ -115,7 +119,7 @@ func tick(delta: float, sp: float) -> void:
 					clear = false
 			if clear or _t > 6.0:
 				_appear()
-			if _st == "wait":   # ainda nao ha nada para desenhar
+			if _st != "come":   # ainda nao ha nada para desenhar
 				return
 		"come":
 			_x -= sp * delta
@@ -128,8 +132,8 @@ func tick(delta: float, sp: float) -> void:
 					_zz.add_theme_color_override("font_color", Color(1.0, 0.4, 0.25))
 					_prop.modulate = Color(1.75, 1.6, 1.75) if _what == "mansao" else Color.WHITE
 					say.emit("hist_acordou", "Acordou! Corre!")
-			elif _x <= HERO_X + (6.0 if _kind == "voo" else 60.0):
-				if _kind == "voo":
+			elif _x <= HERO_X + (6.0 if _kind == "voo" else (105.0 if _kind == "canhao" else 60.0)):
+				if _kind == "voo" or _kind == "canhao":
 					_finish()
 					return
 				_st = "hop"
@@ -178,10 +182,20 @@ func _finish() -> void:
 
 
 func _appear() -> void:
+	if _kind == "ladrao":   # o proprio ladrao passa correndo (game/ladrao.gd)
+		say.emit("hist_ladrao_" + _what, THIEF_LINES[_what])
+		_finish()
+		return
 	_st = "come"
 	_t = 0.0
 	_x = 1500.0
 	match _kind:
+		"canhao":
+			_prop.texture = load("res://cenarios/%s.png" % _what)
+			_prop.scale = Vector2.ONE
+			_prop.modulate = Color.WHITE
+			_parent(_obs_root)
+			say.emit("hist_" + _what, CANNON_LINES[_what])
 		"voo":
 			_prop.texture = load("res://cenarios/foguete.png")
 			_prop.scale = Vector2(0.95, 0.95)

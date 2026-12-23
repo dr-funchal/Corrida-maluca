@@ -11,7 +11,7 @@ const FAR := 0.62           # vantagem maxima
 const GATE := 1.12          # tamanho do arco
 const CAM := 190.0          # a camera recua para o monstro caber na tela
 ## altura de cada monstro na tela (cenarios/m_<id>_<0..3>.png, de tools/recortar_monstros.gd)
-const HEIGHT := {"robo": 340.0, "dragao": 310.0, "golem": 355.0, "fera": 355.0, "bola": 330.0, "mansao": 340.0, "tv": 350.0}
+const HEIGHT := {"robo": 340.0, "dragao": 310.0, "golem": 355.0, "fera": 355.0, "bola": 330.0, "mansao": 340.0, "tv": 350.0, "rex": 320.0}
 
 var active := false
 var dist := 1.0             # 1 longe .. 0 pegou

@@ -108,5 +108,21 @@ hist_dorme_fera|Psiu! A fera está dormindo...
 hist_dorme_bola|Olha! Uma bola de neve gigante...
 hist_dorme_mansao|Psiu! O monstro da mansão está dormindo...
 hist_dorme_tv|Psiu! O rei da televisão está dormindo...
+hist_ladrao_papagaio|Ei! O papagaio pegou as maçãs!
+hist_ladrao_peixe|Ei! O peixe pegou as maçãs!
+hist_ladrao_filhote|Ei! O dinossaurinho pegou as maçãs!
+hist_ladrao_macaco|Ei! O macaco pegou as maçãs!
+hist_ladrao_raposa|Ei! A raposa pegou as maçãs!
+hist_ladrao_pinguim|Ei! O pinguim pegou as maçãs!
+hist_ladrao_pandav|Ei! O panda pegou as maçãs!
+hist_canhao_bolas|Um canhão de bolinhas! Acerte os alvos!
+hist_canhao_agua|Um canhão de água! Apague as tochas!
+hist_desce_pirata|Um barco! Vamos descer a cachoeira!
+hist_desce_mar|Uma tartaruga! Vamos nadar com ela!
+hist_desce_mina|Um carrinho! Vamos entrar na caverna!
+hist_dorme_rex|Psiu! O tiranossauro está dormindo...
+hist_pegou|Pegamos o ladrão! As maçãs voltaram!
+hist_fugiu|Ah! Ele escapou!
+hist_acertou|Muito bem! Que pontaria!
 FALAS
 sed -n 's/.*"name": "\([^"]*\)", "prefix": "\([^"]*\)".*/\2|\1/p' data/players.gd | while IFS='|' read -r p n; do fala "nome_$p" "$n!"; done

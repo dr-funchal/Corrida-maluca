@@ -35,6 +35,8 @@ const Voo = preload("res://game/voo.gd")
 const Fuga = preload("res://game/fuga.gd")
 const Descida = preload("res://game/descida.gd")
 const Story = preload("res://game/story.gd")
+const Ladrao = preload("res://game/ladrao.gd")
+const Canhao = preload("res://game/canhao.gd")
 const Quests = preload("res://data/quests.gd")
 const Costumes = preload("res://data/costumes.gd")
 const Boss = preload("res://game/boss.gd")
@@ -164,6 +166,8 @@ var descida: Descida
 var mid_st := 0               # modo da fase: 0 ainda nao, 1 acontecendo, 2 ja foi
 var story                     # game/story.gd: como cada modo comeca e termina
 var _monster := ""
+var ladrao                    # game/ladrao.gd
+var canhao                    # game/canhao.gd
 var late_done := false        # o segundo modo da fase (Modes.LATE) ja comecou
 var portal: Sprite2D          # Cidade do Outro Lado: atravessado na metade da fase
 var portal_st := 0            # 0 ainda nao, 1 chegando, 2 atravessado
@@ -371,6 +375,15 @@ func _build_world() -> void:
 	fuga.setup(world.obs_root, world.fx_root, director)
 	fuga.caught.connect(_on_caught)
 	fuga.ended.connect(_on_fuga_end)
+	ladrao = Ladrao.new()
+	add_child(ladrao)
+	ladrao.setup(world.obs_root, director)
+	ladrao.ended.connect(_on_thief_end)
+	canhao = Canhao.new()
+	add_child(canhao)
+	canhao.setup(world.obs_root, world.fx_root)
+	canhao.popped.connect(_on_popped)
+	canhao.ended.connect(_on_cannon_end)
 	story = Story.new()
 	add_child(story)
 	story.setup(world.obs_root, world.fx_root, director)
@@ -404,6 +417,8 @@ func _on_obstacle_hit(_o) -> void:
 		Sound.play("hit")
 		_banner("Corre! Ele está chegando!", 1.2)
 		return
+	if ladrao.active:
+		ladrao.stumble()
 	_hit()
 
 
@@ -652,6 +667,9 @@ func _game_over() -> void:
 	state = State.OVER
 	over_t = 0.0
 	challenge.stop()
+	story.stop()
+	ladrao.stop()
+	canhao.stop()
 	if voo.flying:   # perdeu voando: volta para o chao
 		voo.stop()
 		hero_y = 0.0
@@ -1079,6 +1097,8 @@ func _stop_modes() -> void:
 	voo.stop()
 	fuga.stop()
 	story.stop()
+	ladrao.stop()
+	canhao.stop()
 
 
 ## Voo ou fuga no meio da fase.
@@ -1091,6 +1111,11 @@ func _start_mid(kind: String = Modes.MID[phase]) -> void:
 	var what := ""
 	if kind == "descida":
 		what = Modes.DESCENT[phase]
+	elif kind == "ladrao":
+		_monster = Modes.THIEF[world.biome]
+		what = _monster
+	elif kind == "canhao":
+		what = "canhao_agua" if world.biome == Biomes.TEMPLE else "canhao_bolas"
 	elif kind == "fuga":
 		match world.biome:
 			2:
@@ -1098,6 +1123,8 @@ func _start_mid(kind: String = Modes.MID[phase]) -> void:
 			Biomes.MANSION:
 				_monster = "mansao"
 				world.dark.set_level(0.2)
+			Biomes.DINOS:
+				_monster = "rex"
 			Biomes.CITY:
 				_monster = "tv"
 				world.other.king.visible = false   # agora ele esta atras do heroi
@@ -1117,6 +1144,15 @@ func _launch_mid(kind: String) -> void:
 		_start_descent()
 		return
 	var secs := Modes.length(kind, cfg.ease)
+	if kind == "ladrao":
+		ladrao.start(secs, cfg.ease, adapt, _monster)
+		hud.toast("Pule os obstáculos para alcançar!", 3.0)
+		return
+	if kind == "canhao":
+		director.hold = true
+		canhao.start(secs, cfg.ease, world.biome == Biomes.TEMPLE)
+		hud.toast("Aperte OK para atirar!" if cfg.ease < 0.8 else "Cima e baixo miram. OK atira!", 4.0)
+		return
 	if kind == "voo":
 		voo.start(secs, cfg.ease, adapt, Avatars.can_ride(sel), Avatars.ride_hands(sel) * Players.hero_scale(sel) if Avatars.can_ride(sel) else Vector2.ZERO)
 		voo.board()
@@ -1128,6 +1164,41 @@ func _launch_mid(kind: String) -> void:
 	story.cam = 0.0
 	shake = 0.4
 	hud.toast("Não tropece: ele está atrás de você!", 3.2)
+
+
+func _on_thief_end(got: bool) -> void:
+	mid_st = 2
+	if state != State.PLAY:
+		return
+	if got:
+		score += 200.0
+		Progress.add_run_apples(30)
+		_banner("Pegamos! +30 maçãs", 2.0)
+		Sound.say_now("hist_pegou")
+		_burst(Vector2(520, 460), Color(1.0, 0.35, 0.3), 30, 420.0)
+	else:
+		_banner("Ele escapou!", 1.8)
+		Sound.say_now("hist_fugiu")
+		if run_mode != "practice":
+			_hit()
+	if autotest:
+		print("AUTOTEST ladrao fase ", phase + 1, " pegou=", got)
+
+
+func _on_popped(pos: Vector2) -> void:
+	score += 40.0
+	Progress.add_run_apples(2)
+	Sound.play("combo")
+	_burst(pos, Color(1.0, 0.9, 0.4), 14, 320.0)
+
+
+func _on_cannon_end(hits: int, total: int) -> void:
+	mid_st = 2
+	director.hold = false
+	_banner("Você acertou %d!" % hits, 2.0)
+	Sound.say_now("hist_acertou")
+	if autotest:
+		print("AUTOTEST canhao fase ", phase + 1, " acertos=", hits, "/", total)
 
 
 func _on_ring(pos: Vector2) -> void:
@@ -1525,6 +1596,8 @@ func _update_play(delta: float) -> void:
 	voo.tick(delta, speed * (1.3 if super_t > 0.0 else 1.0), state == State.PLAY, Input.is_action_pressed("jump"), Input.is_action_pressed("duck"))
 	fuga.tick(delta, speed * (1.3 if super_t > 0.0 else 1.0))
 	story.tick(delta, speed * (1.3 if super_t > 0.0 else 1.0))
+	ladrao.tick(delta, speed)
+	canhao.tick(delta, autotest or demo)
 	if state != State.PLAY:
 		return
 	if world.biome == Biomes.MANSION and mid_st == 1:
@@ -1590,7 +1663,12 @@ func _update_play(delta: float) -> void:
 		hero_vy = 0.0
 		on_ground = hero_y > -1.0
 		jump_buf = 0.0
-	ducking = on_ground and Input.is_action_pressed("duck") and not story.holds_hero()
+	if canhao.active:   # mirando: cima e baixo sao do canhao
+		hero_y = 0.0
+		hero_vy = 0.0
+		on_ground = true
+		jump_buf = 0.0
+	ducking = on_ground and Input.is_action_pressed("duck") and not story.holds_hero() and not canhao.active
 	if jump_buf > 0.0 and on_ground:
 		hero_vy = JUMP_V * (1.12 if mounted else 1.0) * (0.9 if _low_gravity() else 1.0)
 		on_ground = false
