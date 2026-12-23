@@ -42,7 +42,8 @@ const BOSS_SIZE := [0.36, 0.33, 0.32, 0.36, 0.36]
 const PODIUM := Vector2(608, 322)      # na praca da festa
 const RIDES := {"rio": "tras_boia", "neve": "tras_treno", "ceu": "tras_nuvem", "china": "p_dragaobarco", "restaurante": "p_bandeja",
 	"deserto": "p_prancha", "espaco": "p_disco",
-	"pirata": "p_barco", "mar": "p_tartaruga", "mina": "p_carrinho"}
+	"pirata": "p_barco", "mar": "p_tartaruga", "mina": "p_carrinho",
+	"metro": "p_metro", "patinete": "p_patinete", "rolima": "p_rolima", "sena": "p_bateau", "lambreta": "p_lambreta"}
 
 var travelling := false
 var _land: Node2D              # tudo que rola
@@ -98,21 +99,22 @@ static func _paint_arrow(c: CanvasItem, d: float) -> void:
 
 
 static func node_pos(phase: int) -> Vector2:
-	return SPOTS[phase % Worlds.PER_WORLD] + Vector2(float(phase / Worlds.PER_WORLD) * TILE, 0)
+	var w := Worlds.world_of(phase)
+	return SPOTS[phase - Worlds.first_of(w)] + Vector2(float(w) * TILE, 0)
 
 
 ## Onde o heroi fica em cada trecho: 1a fase do mundo, 1a plataforma da Terra Adormecida ou o podio.
 static func _spot(w: int) -> Vector2:
 	if w == TILES - 1:
 		return PODIUM + Vector2(float(w) * TILE, 0)
-	return node_pos(w * Worlds.PER_WORLD)
+	return node_pos(Worlds.first_of(w))
 
 
 ## Caminho entre duas fases; na troca de mundo passa pela estrela da descida.
 static func _route(from: int, to: int) -> PackedVector2Array:
 	var pts := PackedVector2Array([node_pos(from)])
-	if to == from + 1 and to % Worlds.PER_WORLD == 0:
-		var off := Vector2(float(from / Worlds.PER_WORLD) * TILE, 0)
+	if to == from + 1 and to == Worlds.first_of(Worlds.world_of(to)):
+		var off := Vector2(float(Worlds.world_of(from)) * TILE, 0)
 		pts.append_array([STAR_SPOT + off, Vector2(TILE, 362) + off])
 	if to != from:
 		pts.append(node_pos(to))
@@ -149,7 +151,7 @@ func _fill(reached: int) -> void:
 	for w in Worlds.COUNT:
 		var off := Vector2(float(w) * TILE, 0)
 		# chefao vencido aparece tonto e apagadinho
-		var last := mini((w + 1) * Worlds.PER_WORLD, Worlds.TOTAL) - 1   # no castelo fica o ultimo chefao do trecho
+		var last := Worlds.first_of(w) + Worlds.size_of(w) - 1   # no castelo fica o ultimo chefao do trecho
 		var beaten := Save.phase_stars(_player, last) & 1 != 0
 		var path := "res://chefes/%s_%s.png" % [Bosses.IDS[Bosses.idx(Worlds.boss_of(last))], "hurt" if beaten else "idle0"]
 		if ResourceLoader.exists(path):
@@ -190,7 +192,7 @@ func open_pick(player: int) -> void:
 	_open_worlds = Save.worlds_open(player)
 	_world = _open_worlds - 1
 	visible = true
-	_fill((_open_worlds - 1) * Worlds.PER_WORLD)
+	_fill(Worlds.first_of(_open_worlds - 1))
 	_path = PackedVector2Array([_spot(_world), _spot(_world)])
 	_walk = 1.0
 	_refresh_pick()
@@ -198,7 +200,7 @@ func open_pick(player: int) -> void:
 
 
 func _refresh_pick() -> void:
-	_to = _world * Worlds.PER_WORLD if _world < _open_worlds else -1
+	_to = Worlds.first_of(_world) if _world < _open_worlds else -1
 	_arrow_l.visible = _world > 0
 	_arrow_r.visible = _world < TILES - 1
 	if _world < _open_worlds:
@@ -224,14 +226,15 @@ func open_travel(player: int, from: int, to: int) -> void:
 	visible = true
 	_fill(to)
 	_look(node_pos(from), 1.0)
-	var left := Worlds.PER_WORLD - 1 - to % Worlds.PER_WORLD
+	var wd := Worlds.world_of(to)
+	var left := Worlds.first_of(wd) + Worlds.size_of(wd) - 1 - to
 	_title.text = "Fase %d: %s" % [to + 1, Biomes.name_of(Worlds.biome_of(to))]
 	if to >= Worlds.EXPEDITION:
 		_hint.text = "No fim da fase: %s!" % Bosses.name_of(Worlds.boss_of(to))
 	elif left == 0:
-		_hint.text = "Chegou o castelo do chefão: %s!" % Bosses.name_of(to / Worlds.PER_WORLD)
-	elif to % Worlds.PER_WORLD == 0:
-		_hint.text = "%s! Mais difícil e com desafios novos!" % Worlds.NAMES[to / Worlds.PER_WORLD]
+		_hint.text = "Chegou o castelo do chefão: %s!" % Bosses.name_of(Worlds.boss_of(to))
+	elif to == Worlds.first_of(wd):
+		_hint.text = "%s! Mais difícil e com desafios novos!" % Worlds.NAMES[wd]
 	else:
 		_hint.text = "Falta%s %d fase%s para o castelo do chefão!" % ["" if left == 1 else "m", left, "" if left == 1 else "s"]
 

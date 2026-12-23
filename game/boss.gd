@@ -18,7 +18,7 @@ const GROUND_Y := 596.0
 const HERO_X := 270.0
 const STAND_X := 1080.0
 ## padroes longos ou com perigos do cenario ficam fora da luta
-const EXCLUDE := ["single", "gauntlet", "marathon", "jumpduck", "meteor", "meteor_run", "ice", "jelly", "hole", "holes", "hopper", "hops", "crossfire"]
+const EXCLUDE := ["single", "gauntlet", "marathon", "jumpduck", "meteor", "meteor_run", "ice", "jelly", "hole", "holes", "hopper", "hops", "crossfire", "sequencia"]
 
 var active := false
 var hp := 3
@@ -224,6 +224,9 @@ func _on_challenge_won() -> void:
 func _on_challenge_lost() -> void:
 	if not active:
 		return
+	if Bosses.is_city(_cycle) and not _easy and hp > 0 and hp < max_hp:
+		hp += 1   # nas cidades o chefao se recupera quando o heroi erra
+		damaged.emit(hp)
 	_laugh_t = 1.4
 	missed.emit()
 	_state = "hurt"

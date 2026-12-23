@@ -9,7 +9,7 @@ const HERO_X := 270.0
 const NEAR_X := 460.0     # colado no heroi
 const FAR_X := 1150.0
 ## altura de cada ladrao (cenarios/l_<id>_<0..3>.png, virados para a direita)
-const HEIGHT := {"papagaio": 135.0, "peixe": 130.0, "filhote": 145.0, "macaco": 150.0, "raposa": 140.0, "pinguim": 140.0, "pandav": 140.0}
+const HEIGHT := {"papagaio": 135.0, "peixe": 130.0, "filhote": 145.0, "macaco": 150.0, "raposa": 140.0, "pinguim": 140.0, "pandav": 140.0, "guaxinim": 145.0}
 
 var active := false
 var dist := 0.75          # 1 longe .. 0 pegou

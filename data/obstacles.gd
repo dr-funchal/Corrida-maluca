@@ -21,6 +21,10 @@ const DEF := {
 	"ostra": [50.0, 68.0], "coral": [34.0, 92.0], "ourico_mar": [44.0, 68.0], "eremita": [46.0, 68.0],
 	"tronco": [62.0, 56.0], "ovo": [34.0, 92.0], "ninho": [48.0, 62.0], "pedralava": [44.0, 66.0], "planta": [32.0, 96.0],
 	"pedrarolante": [38.0, 68.0], "coluna": [30.0, 92.0], "vaso_antigo": [34.0, 86.0], "cobra": [34.0, 78.0], "tocha": [22.0, 96.0],
+	"banca": [36.0, 88.0], "pipoca": [36.0, 92.0], "hidrante": [26.0, 76.0], "cone": [28.0, 72.0], "motoboy": [34.0, 94.0], "onibus": [56.0, 100.0],
+	"tambor": [40.0, 74.0], "acaraje": [40.0, 90.0], "coco": [32.0, 58.0], "mesinha": [46.0, 78.0], "baguetes": [34.0, 72.0], "tonel": [30.0, 74.0],
+	"coluna_caida": [52.0, 62.0], "anfora": [30.0, 84.0], "pizza_carro": [46.0, 76.0],
+	"proj_cone": [30.0, 60.0], "proj_coco": [30.0, 60.0], "proj_anfora": [30.0, 60.0],
 	"proj_bala": [30.0, 60.0], "proj_tinta": [30.0, 60.0], "proj_lava": [30.0, 60.0], "proj_bloco": [30.0, 60.0],
 	"proj_rose": [34.0, 68.0], "proj_rock": [34.0, 68.0], "proj_energy": [34.0, 68.0], "proj_fire": [34.0, 68.0],
 }

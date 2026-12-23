@@ -57,7 +57,22 @@ const LIST := [
 	 "g_dark": Color("5e3c24"), "tuft": Color("8cbc46"), "decor": 6, "cloud": Color(1, 1, 1, 0.0), "obstacles": ["tronco", "ovo", "ninho", "pedralava", "planta"]},
 	{"name": "Templo Perdido", "sky_top": Color("5ab4d8"), "sky_bot": Color("fff0c0"), "far": Color("9fc090"), "mid": Color("4a8a48"),
 	 "tree": 6, "tree_col": Color("4a8a48"), "g_top": Color("c8b47c"), "g_hi": Color("e0cf9c"), "g_dirt": Color("8a7450"),
-	 "g_dark": Color("6c5a3c"), "tuft": Color("b8a468"), "decor": 6, "cloud": Color(1, 1, 1, 0.0), "obstacles": ["pedrarolante", "coluna", "vaso_antigo", "cobra", "tocha"]}
+	 "g_dark": Color("6c5a3c"), "tuft": Color("b8a468"), "decor": 6, "cloud": Color(1, 1, 1, 0.0), "obstacles": ["pedrarolante", "coluna", "vaso_antigo", "cobra", "tocha"]},
+	{"name": "São Paulo: Centro", "sky_top": Color("3f9ae0"), "sky_bot": Color("dff0ff"), "far": Color("a8c8e8"), "mid": Color("70a878"),
+	 "tree": 6, "tree_col": Color("70a878"), "g_top": Color("d8a8a0"), "g_hi": Color("ecc8c0"), "g_dirt": Color("8a7a78"),
+	 "g_dark": Color("6c5e5c"), "tuft": Color("ecc8c0"), "decor": 9, "cloud": Color(1, 1, 1, 0.0), "obstacles": ["banca", "pipoca", "hidrante"]},
+	{"name": "Avenida Paulista", "sky_top": Color("3f9ae0"), "sky_bot": Color("dff0ff"), "far": Color("a8c8e8"), "mid": Color("70a878"),
+	 "tree": 6, "tree_col": Color("70a878"), "g_top": Color("8a8e98"), "g_hi": Color("c8ccd4"), "g_dirt": Color("5a5e68"),
+	 "g_dark": Color("44474f"), "tuft": Color("c8ccd4"), "decor": 9, "cloud": Color(1, 1, 1, 0.0), "obstacles": ["cone", "motoboy", "onibus"]},
+	{"name": "Salvador", "sky_top": Color("2f9ae8"), "sky_bot": Color("d0f4ff"), "far": Color("a8c8e8"), "mid": Color("70a878"),
+	 "tree": 6, "tree_col": Color("70a878"), "g_top": Color("c8a880"), "g_hi": Color("e4c8a0"), "g_dirt": Color("8a6a4c"),
+	 "g_dark": Color("6e5238"), "tuft": Color("e4c8a0"), "decor": 9, "cloud": Color(1, 1, 1, 0.0), "obstacles": ["tambor", "acaraje", "coco"]},
+	{"name": "Paris", "sky_top": Color("5aa0e0"), "sky_bot": Color("f4ecff"), "far": Color("a8c8e8"), "mid": Color("70a878"),
+	 "tree": 6, "tree_col": Color("70a878"), "g_top": Color("b8aca8"), "g_hi": Color("dcd2cc"), "g_dirt": Color("7a6e72"),
+	 "g_dark": Color("5e545a"), "tuft": Color("dcd2cc"), "decor": 9, "cloud": Color(1, 1, 1, 0.0), "obstacles": ["mesinha", "baguetes", "tonel"]},
+	{"name": "Roma", "sky_top": Color("48a0e0"), "sky_bot": Color("fff0d0"), "far": Color("a8c8e8"), "mid": Color("70a878"),
+	 "tree": 6, "tree_col": Color("70a878"), "g_top": Color("c8a878"), "g_hi": Color("e6cc9c"), "g_dirt": Color("8a6c48"),
+	 "g_dark": Color("6c5234"), "tuft": Color("e6cc9c"), "decor": 9, "cloud": Color(1, 1, 1, 0.0), "obstacles": ["coluna_caida", "anfora", "pizza_carro"]}
 ]
 const MANSION := 10
 const WINTER := 11
@@ -66,6 +81,11 @@ const PIRATES := 13   # 5o mundo: a Expedicao (fases 21 a 24)
 const SEA := 14
 const DINOS := 15
 const TEMPLE := 16
+const CENTRO := 17   # 6o mundo: as cidades (fases 25 a 29)
+const PAULISTA := 18
+const SALVADOR := 19
+const PARIS := 20
+const ROMA := 21
 const OWN_LIGHT := [MANSION, WINTER, CITY]   # a imagem ja tem ceu e luz: sem sol, lua, nuvens e hora do dia
 
 

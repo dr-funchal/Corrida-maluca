@@ -98,7 +98,8 @@ func start(k: String, level: int, easy: bool, hits: int, director) -> void:
 			_spawn_t = 0.6
 		"arrows":
 			_seq.clear()
-			for i in (2 if easy else clampi(2 + hits / 2, 2, 4)):
+			var city := level >= 8 and level % 13 >= 8   # nas cidades: 5 ou 6 setas
+			for i in (2 if easy else (mini(5 + hits / 3, 6) if city else clampi(2 + hits / 2, 2, 4))):
 				_seq.append(randi() % 2)
 			# pelo menos uma de cada, para nao virar so apertar o mesmo botao
 			if not 0 in _seq or not 1 in _seq:

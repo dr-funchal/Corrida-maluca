@@ -3,13 +3,16 @@ extends RefCounted
 ## BASE: distancia, em px, da borda de baixo da imagem ate o chao (o normal e 14).
 ## CENTERED: imagens que giram ou caem, desenhadas pelo centro.
 
-const BASE := {"river": 40.0, "wax": 24.0, "lago": 36.0, "barril": 5.0, "bautesouro": 5.0, "ancora": 5.0, "balas": 5.0, "carangueijo": 5.0, "ostra": 5.0, "coral": 5.0, "ourico_mar": 5.0, "eremita": 5.0, "tronco": 5.0, "ovo": 5.0, "ninho": 5.0, "pedralava": 5.0, "planta": 5.0, "pedrarolante": 5.0, "coluna": 5.0, "vaso_antigo": 5.0, "cobra": 5.0, "tocha": 5.0}
-const CENTERED := ["firework", "coruja", "morcego", "papagaio_voa", "aguaviva", "ptero_voa", "morcego_voa"]
+const BASE := {"river": 40.0, "wax": 24.0, "lago": 36.0, "barril": 5.0, "bautesouro": 5.0, "ancora": 5.0, "balas": 5.0, "carangueijo": 5.0, "ostra": 5.0, "coral": 5.0, "ourico_mar": 5.0, "eremita": 5.0, "tronco": 5.0, "ovo": 5.0, "ninho": 5.0, "pedralava": 5.0, "planta": 5.0, "pedrarolante": 5.0, "coluna": 5.0, "vaso_antigo": 5.0, "cobra": 5.0, "tocha": 5.0,
+	"banca": 5.0, "pipoca": 5.0, "hidrante": 5.0, "cone": 5.0, "motoboy": 5.0, "onibus": 5.0, "tambor": 5.0, "acaraje": 5.0, "coco": 5.0, "mesinha": 5.0, "baguetes": 5.0, "tonel": 5.0, "coluna_caida": 5.0, "anfora": 5.0, "pizza_carro": 5.0}
+const CENTERED := ["firework", "coruja", "morcego", "papagaio_voa", "aguaviva", "ptero_voa", "morcego_voa",
+	"pombo", "drone", "gaivota", "balao_paris", "andorinha", "pombo_2", "drone_2", "gaivota_2", "balao_paris_2", "andorinha_2"]
 const IDS := ["burger", "soda", "pizza", "pudding", "croc", "jaguar", "anaconda", "frog", "river",
 	"panda", "bao", "lion", "lantern", "firework", "hat", "pumpkin", "teacup", "lamp",
 	"clock", "candle", "teapot", "rose", "wax", "bau", "mao", "caixa",
 	"ourico", "treno", "pinguins", "coruja", "lago", "fliperama", "triciclo", "poste", "morcego",
-	"barril", "bautesouro", "ancora", "balas", "carangueijo", "ostra", "coral", "ourico_mar", "eremita", "tronco", "ovo", "ninho", "pedralava", "planta", "pedrarolante", "coluna", "vaso_antigo", "cobra", "tocha", "papagaio_voa", "aguaviva", "ptero_voa", "morcego_voa"]
+	"barril", "bautesouro", "ancora", "balas", "carangueijo", "ostra", "coral", "ourico_mar", "eremita", "tronco", "ovo", "ninho", "pedralava", "planta", "pedrarolante", "coluna", "vaso_antigo", "cobra", "tocha", "papagaio_voa", "aguaviva", "ptero_voa", "morcego_voa",
+	"banca", "pipoca", "hidrante", "cone", "motoboy", "onibus", "tambor", "acaraje", "coco", "mesinha", "baguetes", "tonel", "coluna_caida", "anfora", "pizza_carro", "pombo", "drone", "gaivota", "balao_paris", "andorinha", "pombo_2", "drone_2", "gaivota_2", "balao_paris_2", "andorinha_2"]
 
 static var _tex: Dictionary = {}
 

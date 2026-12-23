@@ -32,4 +32,6 @@ const LIST := [
 	# mundo 3
 	{"id": "meteor_run", "min_phase": 0, "min_time": 0.0, "weight": 1.8, "biomes": [0, 1, 2, 3], "min_world": 2},
 	{"id": "marathon", "min_phase": 0, "min_time": 0.0, "weight": 2.0, "min_world": 2},
+	# cidades
+	{"id": "sequencia", "min_phase": 0, "min_time": 0.0, "weight": 3.0, "min_world": 5},
 ]

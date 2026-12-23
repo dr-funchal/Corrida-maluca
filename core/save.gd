@@ -223,8 +223,9 @@ func add_sticker(i: int, id: String) -> void:
 ## Quantos mundos a crianca pode escolher no mapa (1 a 4). Quem ja venceu o Golem antes do 4o mundo existir tambem entra nele.
 func worlds_open(i: int) -> int:
 	var w := int(data["players"][i].get("world", 0)) + 1
-	if phase_stars(i, (Worlds.COUNT - 1) * Worlds.PER_WORLD - 1) & 1 != 0:
-		w = Worlds.COUNT
+	for k in range(1, Worlds.COUNT):   # quem venceu a ultima fase de um mundo entra no seguinte, mesmo os novos
+		if phase_stars(i, Worlds.first_of(k) - 1) & 1 != 0:
+			w = maxi(w, k + 1)
 	return clampi(w, 1, Worlds.COUNT)
 
 

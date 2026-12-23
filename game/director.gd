@@ -13,6 +13,7 @@ const UiKit = preload("res://screens/ui_kit.gd")
 const Costumes = preload("res://data/costumes.gd")
 const ShapeS = preload("res://shape.gd")
 const Art = preload("res://art.gd")
+const Pictures = preload("res://pictures.gd")
 const Biomes = preload("res://data/biomes.gd")
 const Obstacles = preload("res://data/obstacles.gd")
 const Birds = preload("res://data/birds.gd")
@@ -33,11 +34,13 @@ const K_MOUNT := 5
 const K_BUCKET := 6
 ## a novidade de cada cenario aparece sempre: um a cada SIGN_EVERY desafios
 const SIGNATURE := ["hole", "hopper", "ice", "jelly", "meteor", "jelly", "hole", "meteor", "hopper", "ice", "hopper", "ice", "hopper",
-	"roller", "hopper", "roller", "hole"]
+	"roller", "hopper", "roller", "hole",
+	"sequencia", "sequencia", "sequencia", "sequencia", "sequencia"]
 ## desenho proprio de cada novidade no 4o mundo: [padrao de sempre] -> obstaculo do cenario
 const SKIN := {5: {"jelly": "pudding"}, 6: {"hole": "river"}, 7: {"meteor": "firework"}, 9: {"ice": "wax"}, 11: {"ice": "lago"}}
 const MONSTERS := ["bau", "mao", "caixa", "fliperama"]   # Mansao do Susto e Cidade
-const FLYER := {11: "coruja", 12: "morcego", 13: "papagaio_voa", 14: "aguaviva", 15: "ptero_voa", 16: "morcego_voa"}   # nestes cenarios a abelha e outro bicho
+const FLYER := {11: "coruja", 12: "morcego", 13: "papagaio_voa", 14: "aguaviva", 15: "ptero_voa", 16: "morcego_voa",
+	17: "pombo", 18: "drone", 19: "gaivota", 20: "balao_paris", 21: "andorinha"}   # nestes cenarios a abelha e outro bicho
 const SIGN_EVERY := 4
 const HERO_X := 270.0
 
@@ -259,6 +262,8 @@ func _add_bird(kind: String, x: float, cy: float) -> Obs:
 			var owl := Node2D.new()
 			owl.add_child(Node2D.new())   # no lugar da asa que bate rapido
 			owl.add_child(_make_shape(func(c: CanvasItem) -> void: Art.obstacle(c, who)))
+			if Pictures.has(who + "_2"):   # dois quadros: asas (ou helices) mexendo
+				owl.add_child(_make_shape(func(c: CanvasItem) -> void: Art.obstacle(c, who + "_2")))
 			return owl)
 	elif d.get("bee", false):
 		o.node = _pool.acquire(kind, _obs_root, func() -> Node2D:
@@ -528,6 +533,21 @@ func _spawn_pattern(pat: String, sp: float) -> float:
 			_apple_arc(x + off3, 5)
 			_apple_row(x + off3 * 2.0, 4, GROUND_Y - 44.0)
 			extent = off3 * 2.0
+		"sequencia":
+			# nas cidades: pular, abaixar e pular dois juntos, sem tempo para respirar
+			var off8 := sp * 0.92 + 100.0
+			var k8: String = kinds[_rng.randi() % kinds.size()]
+			if Obstacles.DEF[k8][0] > 50.0:
+				k8 = kinds[0]
+			_add_ground(kinds[_rng.randi() % kinds.size()], x)
+			_add_bird("bee", x + off8, GROUND_Y - 155.0)
+			var tw8 := clampf(raw * 0.16, 60.0, 92.0)
+			_add_ground(k8, x + off8 * 2.0)
+			_add_ground(k8, x + off8 * 2.0 + tw8)
+			_apple_arc(x, 4)
+			_apple_row(x + off8, 4, GROUND_Y - 44.0)
+			_apple_arc(x + off8 * 2.0 + tw8 * 0.5, 6)
+			extent = off8 * 2.0 + tw8
 		"gauntlet":
 			# chao, passarinho baixo, chao, abelha: tudo seguido
 			var off4 := sp * 1.0 + 110.0
@@ -656,6 +676,8 @@ func _spawn_logic(delta: float, sp: float) -> void:
 	# mais desafio aproxima, mas nunca abaixo do tempo de um pulo inteiro (0,88 s) com folga
 	gap = maxf(gap, sp * _rng.randf_range(1.12, 1.35) * air_k + 60.0) / (adapt * (1.25 if rush else 1.0))
 	gap = maxf(gap, sp * air_k * (1.0 if ease >= 0.8 else 1.2) + 60.0)
+	if biome >= Biomes.CENTRO and ease >= 0.8:
+		gap = maxf(gap * 0.86, sp * air_k * 0.98)   # cidades: desafios mais juntos
 	_spawn_cd = (gap + extent) / maxf(sp, 200.0)
 	var rare_star := minf(1.0 + 0.5 * float(cyc), 2.5)
 	var rare_shield := minf(1.0 + 0.6 * float(cyc), 3.0)
@@ -734,6 +756,10 @@ func _update_obstacles(delta: float, sp: float, hero: Dictionary) -> void:
 					var amp := 12.0 if o.high else 8.0
 					o.cy = by + sin(time * 5.0 + o.phase) * amp
 				o.node.position = Vector2(o.x, o.cy)
+				if o.node.get_child_count() == 3:
+					var second := fmod(time * 6.0 + o.phase, 1.0) > 0.5
+					o.node.get_child(1).visible = not second
+					o.node.get_child(2).visible = second
 				if o.wing != null:
 					o.wing.scale.y = 0.35 + 0.65 * absf(sin(time * 30.0 + o.phase))
 				if o.art != null:

@@ -14,7 +14,8 @@ const Fuga = preload("res://game/fuga.gd")
 const GROUND_Y := 596.0
 const HERO_X := 270.0
 const THIEF_LINES := {"papagaio": "Ei! O papagaio pegou as maçãs!", "peixe": "Ei! O peixe pegou as maçãs!", "filhote": "Ei! O dinossaurinho pegou as maçãs!",
-	"macaco": "Ei! O macaco pegou as maçãs!", "raposa": "Ei! A raposa pegou as maçãs!", "pinguim": "Ei! O pinguim pegou as maçãs!", "pandav": "Ei! O panda pegou as maçãs!"}
+	"macaco": "Ei! O macaco pegou as maçãs!", "raposa": "Ei! A raposa pegou as maçãs!", "pinguim": "Ei! O pinguim pegou as maçãs!", "pandav": "Ei! O panda pegou as maçãs!",
+	"guaxinim": "O guaxinim! Ele está com o cartão-postal!"}
 const CANNON_LINES := {"canhao_bolas": "Um canhão de bolinhas! Acerte os alvos!", "canhao_agua": "Um canhão de água! Apague as tochas!"}
 const WAKE_X := -60.0      # onde o gigante acorda: o mesmo ponto em que a perseguicao o desenha
 const CAM := 190.0
@@ -23,10 +24,14 @@ const CAM := 190.0
 const RIDE_LINES := {"deserto": "Um carrinho! Vamos descer as dunas!", "neve": "Um trenó! Vamos descer a montanha!",
 	"rio": "Uma boia! Vamos descer o rio!", "china": "O barco do dragão! Vamos navegar!", "ceu": "Uma nuvem! Vamos escorregar no arco-íris!",
 	"restaurante": "Uma bandeja! Vamos descer na calda!", "espaco": "Um disco voador! Vamos voar para baixo!",
-	"pirata": "Um barco! Vamos descer a cachoeira!", "mar": "Uma tartaruga! Vamos nadar com ela!", "mina": "Um carrinho! Vamos entrar na caverna!"}
+	"pirata": "Um barco! Vamos descer a cachoeira!", "mar": "Uma tartaruga! Vamos nadar com ela!", "mina": "Um carrinho! Vamos entrar na caverna!",
+	"metro": "O metrô! Vamos entrar na estação!", "patinete": "Um patinete! Vamos descer a avenida!",
+	"rolima": "Um carrinho de rolimã! Vamos descer a ladeira!", "sena": "Um barquinho! Vamos passear no rio Sena!",
+	"lambreta": "Uma lambreta! Vamos passear por Roma!"}
 const SLEEP_LINES := {"robo": "Psiu! O robô gigante está dormindo...", "dragao": "Psiu! O dragão está dormindo...",
 	"golem": "Psiu! O gigante de pedra está dormindo...", "fera": "Psiu! A fera está dormindo...",
-	"bola": "Olha! Uma bola de neve gigante...", "mansao": "Psiu! O monstro da mansão está dormindo...", "tv": "Psiu! O rei da televisão está dormindo...", "rex": "Psiu! O tiranossauro está dormindo..."}
+	"bola": "Olha! Uma bola de neve gigante...", "mansao": "Psiu! O monstro da mansão está dormindo...", "tv": "Psiu! O rei da televisão está dormindo...", "rex": "Psiu! O tiranossauro está dormindo...",
+	"transito": "Psiu! O robô do trânsito está dormindo...", "gladiador": "Psiu! O gladiador de pedra está dormindo..."}
 
 var cam := 0.0
 var hero_y := 0.0

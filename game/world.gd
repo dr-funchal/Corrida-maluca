@@ -18,7 +18,8 @@ const DAY_LEN := 120.0
 ## cenarios com imagens 3D em cenarios/<nome>_{longe,meio,chao}.png (feitas por tools/cenarios3d);
 ## os outros usam o desenho de art.gd
 const SCENES := {5: "restaurante", 6: "amazonia", 7: "china", 8: "reino", 9: "franca", 10: "mansao", 11: "inverno", 12: "cidade",
-	13: "piratas", 14: "mar", 15: "dinos", 16: "templo"}
+	13: "piratas", 14: "mar", 15: "dinos", 16: "templo",
+	17: "centro", 18: "paulista", 19: "salvador", 20: "paris", 21: "roma"}
 const LAYER_BOTTOM := [580.0, 660.0, 724.0]   # borda de baixo de cada faixa na tela
 
 var biome := 0

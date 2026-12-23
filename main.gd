@@ -37,6 +37,7 @@ const Descida = preload("res://game/descida.gd")
 const Story = preload("res://game/story.gd")
 const Ladrao = preload("res://game/ladrao.gd")
 const Canhao = preload("res://game/canhao.gd")
+const Semaforo = preload("res://game/semaforo.gd")
 const Quests = preload("res://data/quests.gd")
 const Costumes = preload("res://data/costumes.gd")
 const Boss = preload("res://game/boss.gd")
@@ -167,6 +168,8 @@ var mid_st := 0               # modo da fase: 0 ainda nao, 1 acontecendo, 2 ja f
 var story                     # game/story.gd: como cada modo comeca e termina
 var _monster := ""
 var ladrao                    # game/ladrao.gd
+var semaforo                  # game/semaforo.gd
+var postcard: Sprite2D
 var canhao                    # game/canhao.gd
 var late_done := false        # o segundo modo da fase (Modes.LATE) ja comecou
 var portal: Sprite2D          # Cidade do Outro Lado: atravessado na metade da fase
@@ -382,6 +385,23 @@ func _build_world() -> void:
 	canhao = Canhao.new()
 	add_child(canhao)
 	canhao.setup(world.obs_root, world.fx_root)
+	semaforo = Semaforo.new()
+	add_child(semaforo)
+	semaforo.setup(world.fx_root, director)
+	semaforo.say.connect(func(line: String, text: String) -> void:
+		Sound.say_now(line)
+		_banner(text, 1.8))
+	semaforo.failed.connect(func() -> void: _hit())
+	semaforo.passed.connect(func() -> void:
+		score += 100.0
+		Progress.add_run_apples(5)
+		_burst(Vector2(HERO_X, 460), Color(0.4, 1.0, 0.5), 16, 320.0))
+	postcard = Sprite2D.new()
+	postcard.visible = false
+	postcard.position = Vector2(1080, 430)
+	postcard.rotation = 0.12
+	postcard.z_index = 5
+	world.fx_root.add_child(postcard)
 	canhao.popped.connect(_on_popped)
 	canhao.ended.connect(_on_cannon_end)
 	story = Story.new()
@@ -812,7 +832,7 @@ func _process(delta: float) -> void:
 	if scares.running and state != State.PLAY:
 		scares.stop()
 		world.dark.set_level(1.0)
-	world.update(delta, 0.0 if scares.frozen() else speed * (1.25 if ice_t > 0.0 and state == State.PLAY else 1.0))
+	world.update(delta, 0.0 if scares.frozen() else speed * (semaforo.k if state == State.PLAY else 1.0) * (1.25 if ice_t > 0.0 and state == State.PLAY else 1.0))
 	if toast_t > 0.0:
 		toast_t -= delta
 		if toast_t <= 0.0:
@@ -1100,6 +1120,8 @@ func _stop_modes() -> void:
 	story.stop()
 	ladrao.stop()
 	canhao.stop()
+	semaforo.stop()
+	postcard.visible = false
 
 
 ## Voo ou fuga no meio da fase.
@@ -1130,7 +1152,7 @@ func _start_mid(kind: String = Modes.MID[phase]) -> void:
 				_monster = "tv"
 				world.other.king.visible = false   # agora ele esta atras do heroi
 			_:
-				_monster = Bosses.IDS[Bosses.idx(phase / 5)]
+				_monster = Bosses.IDS[Bosses.idx(Worlds.boss_of(phase) if phase >= Worlds.CITIES else phase / 5)]
 		what = _monster
 	story.arrive(kind, what)
 
@@ -1284,6 +1306,8 @@ func _begin_phase(p: int) -> void:
 	var nm := Biomes.name_of(b)
 	_banner(("Fase %d: %s!" % [p + 1, nm]) if nm.length() <= 16 else nm + "!", 2.2)   # nome comprido vai sozinho, para caber na TV
 	hud.toast(Worlds.NEWS[b], 3.2)
+	if p == Worlds.CITIES:
+		Sound.say_now("hist_cartoes")
 	if p % Worlds.PER_WORLD != 0:
 		director.start_rain(3.0)
 	Events.phase_changed.emit(p, b)
@@ -1304,6 +1328,8 @@ func _challenge() -> float:
 ## Ondas: trechos no meio da fase com os desafios bem mais juntos (uma no 1o mundo, duas nos outros).
 func _update_rush(p: float, bossy: bool) -> void:
 	var on := not bossy and ((p > 0.32 and p < 0.48) or (Worlds.world_of(phase) > 0 and p > 0.62 and p < 0.76))
+	if phase >= Worlds.CITIES:   # tres trechos, cada um com uma onda maior
+		on = (p > 0.22 and p < 0.32) or (p > 0.52 and p < 0.68) or (p > 0.82 and p < 0.97)
 	if on and not director.rush:
 		_banner("Onda de desafios!", 1.4)
 		Sound.play("whistle")
@@ -1317,7 +1343,10 @@ func _update_phase(delta: float, sp: float) -> void:
 	if mid_st == 1:   # o relogio da fase espera o modo terminar
 		hud.update_track(phase_t / length, phase_apples, Worlds.apple_goal(phase, cfg.ease), phase_hits == 0)
 		return
-	phase_t = minf(phase_t + delta, length)
+	phase_t = minf(phase_t + delta * semaforo.k, length)
+	if semaforo.busy():
+		hud.update_track(phase_t / length, phase_apples, Worlds.apple_goal(phase, cfg.ease), phase_hits == 0)
+		return
 	if mid_st == 0 and Modes.MID.has(phase) and phase_t > length * (Modes.AT_CITY if world.biome == Biomes.CITY else Modes.AT) and not portal.visible and portal_st != 1 and not director.raining():
 		_start_mid()
 		return
@@ -1399,8 +1428,9 @@ func _phase_clear() -> void:
 	var bits := 1 + (2 if phase_apples >= goal else 0) + (4 if phase_hits == 0 else 0)
 	Save.add_phase_stars(sel, phase, bits)
 	score += 100.0
-	if Worlds.is_boss(phase):
-		Save.open_world(sel, phase / Worlds.PER_WORLD + 1)
+	var wd := Worlds.world_of(phase)
+	if Worlds.is_boss(phase) and phase == Worlds.first_of(wd) + Worlds.size_of(wd) - 1:
+		Save.open_world(sel, wd + 1)
 	# ajuste automatico: sem bater fica um pouco mais dificil; batendo muito, mais facil
 	if phase_hits == 0:
 		Save.add_skill(sel, 0.08)
@@ -1413,6 +1443,11 @@ func _phase_clear() -> void:
 		lives += 1
 	Save.save()
 	card.open("Fase %d completa!" % (phase + 1), bits, phase_apples, goal)
+	if phase >= Worlds.CITIES:   # o cartao-postal que o guaxinim levou volta para casa
+		var city: String = ["centro", "paulista", "salvador", "paris", "roma"][phase - Worlds.CITIES]
+		postcard.texture = load("res://cenarios/postal_%s.png" % city)
+		postcard.visible = true
+		Sound.say_now("hist_postal")
 	_burst(Vector2(HERO_X, 420), Color(1, 0.9, 0.3), 24, 420.0)
 	Events.phase_cleared.emit(phase)
 	if autotest:
@@ -1431,6 +1466,7 @@ func _update_clear(delta: float) -> void:
 	if clear_t < 3.6 and not (clear_t > 1.8 and Input.is_action_just_pressed("jump")):
 		return
 	card.close()
+	postcard.visible = false
 	if super_t > 0.0:
 		super_t = 0.0
 		Events.star_ended.emit()
@@ -1633,11 +1669,18 @@ func _update_play(delta: float) -> void:
 	var target: float = (380.0 + minf(dtime, 150.0) * 2.9 + clampf(dtime - 150.0, 0.0, 270.0) * 0.35) * cfg.speed_mult * lerpf(1.0, minf(adapt, 1.35), 0.6)
 	if sprinting:
 		target *= 1.12
+	if adventure and world.biome >= Biomes.CENTRO and cfg.ease >= 0.8:
+		target *= 1.2   # as cidades sao bem mais rapidas
 	target *= 1.0 - 0.22 * world.snow.gust   # vento contra na nevasca
 	target *= 1.0 + 0.10 * world.other.roar * (0.5 if cfg.ease < 0.8 else 1.0)   # o Rei Chuvisco puxa
 	speed = move_toward(speed, target, 160.0 * delta)
 	ice_t -= delta
+	var city := adventure and world.biome >= Biomes.CENTRO
 	var sp := speed * (1.3 if super_t > 0.0 else 1.0) * (1.25 if ice_t > 0.0 else 1.0)
+	if city:
+		var allow: bool = mid_st != 1 and not boss.active and not director.raining() and not director.hold and phase_t > 6.0 and phase_t < phase_len - 9.0
+		semaforo.tick(delta, sp, cfg.ease, allow, ducking or ((autotest and not fuzz) or demo))
+		sp *= semaforo.k
 	if boss.active:
 		challenge.update(delta, sp)
 	score += sp * delta * 0.03
@@ -1719,7 +1762,7 @@ func _update_play(delta: float) -> void:
 	director.dtime = dtime
 	director.biome = world.biome
 	director.lives = lives
-	director.wld = mini(phase / Worlds.PER_WORLD, Worlds.COUNT - 1)
+	director.wld = Worlds.world_of(phase)
 	director.adapt = adapt
 	director.air_k = 1.25 if _low_gravity() else 1.0
 	director.shield = shield
