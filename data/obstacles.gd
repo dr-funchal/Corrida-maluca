@@ -17,5 +17,10 @@ const DEF := {
 	"bau": [44.0, 72.0], "mao": [32.0, 98.0], "caixa": [36.0, 92.0],
 	"ourico": [42.0, 74.0], "treno": [46.0, 72.0], "pinguins": [28.0, 100.0], "lago": [240.0, 14.0],
 	"fliperama": [36.0, 90.0], "triciclo": [46.0, 72.0], "poste": [30.0, 98.0],
+	"barril": [34.0, 74.0], "bautesouro": [46.0, 76.0], "ancora": [34.0, 96.0], "balas": [46.0, 68.0], "carangueijo": [42.0, 60.0],
+	"ostra": [50.0, 68.0], "coral": [34.0, 92.0], "ourico_mar": [44.0, 68.0], "eremita": [46.0, 68.0],
+	"tronco": [62.0, 56.0], "ovo": [34.0, 92.0], "ninho": [48.0, 62.0], "pedralava": [44.0, 66.0], "planta": [32.0, 96.0],
+	"pedrarolante": [38.0, 68.0], "coluna": [30.0, 92.0], "vaso_antigo": [34.0, 86.0], "cobra": [34.0, 78.0], "tocha": [22.0, 96.0],
+	"proj_bala": [30.0, 60.0], "proj_tinta": [30.0, 60.0], "proj_lava": [30.0, 60.0], "proj_bloco": [30.0, 60.0],
 	"proj_rose": [34.0, 68.0], "proj_rock": [34.0, 68.0], "proj_energy": [34.0, 68.0], "proj_fire": [34.0, 68.0],
 }

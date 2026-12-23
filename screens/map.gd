@@ -23,7 +23,7 @@ const Modes = preload("res://data/modes.gd")
 
 const W := 1280.0
 const TILE := 720.0            # largura de um trecho
-const TILES := Worlds.COUNT + 2
+const TILES := Worlds.COUNT + 1
 const TRAVEL := 1.3
 const TRAVEL_WORLD := 2.4      # troca de mundo: passa pela estrela da descida
 
@@ -38,10 +38,11 @@ const COIN := 0.46             # escala dos medalhoes
 const SPOTS: Array[Vector2] = [Vector2(68, 367), Vector2(193, 405), Vector2(312, 390), Vector2(422, 327), Vector2(547, 327)]
 const STAR_SPOT := Vector2(633, 436)
 const BOSS_FEET := Vector2(652, 330)
-const BOSS_SIZE := [0.36, 0.33, 0.32, 0.36]
+const BOSS_SIZE := [0.36, 0.33, 0.32, 0.36, 0.36]
 const PODIUM := Vector2(608, 322)      # na praca da festa
 const RIDES := {"rio": "tras_boia", "neve": "tras_treno", "ceu": "tras_nuvem", "china": "p_dragaobarco", "restaurante": "p_bandeja",
-	"deserto": "p_prancha", "espaco": "p_disco"}
+	"deserto": "p_prancha", "espaco": "p_disco",
+	"pirata": "p_barco", "mar": "p_tartaruga", "mina": "p_carrinho"}
 
 var travelling := false
 var _land: Node2D              # tudo que rola
@@ -148,8 +149,9 @@ func _fill(reached: int) -> void:
 	for w in Worlds.COUNT:
 		var off := Vector2(float(w) * TILE, 0)
 		# chefao vencido aparece tonto e apagadinho
-		var beaten := Save.phase_stars(_player, (w + 1) * Worlds.PER_WORLD - 1) & 1 != 0
-		var path := "res://chefes/%s_%s.png" % [Bosses.IDS[Bosses.idx(w)], "hurt" if beaten else "idle0"]
+		var last := mini((w + 1) * Worlds.PER_WORLD, Worlds.TOTAL) - 1   # no castelo fica o ultimo chefao do trecho
+		var beaten := Save.phase_stars(_player, last) & 1 != 0
+		var path := "res://chefes/%s_%s.png" % [Bosses.IDS[Bosses.idx(Worlds.boss_of(last))], "hurt" if beaten else "idle0"]
 		if ResourceLoader.exists(path):
 			var tex: Texture2D = load(path)
 			var spr := _sprite(tex, BOSS_FEET + off, BOSS_SIZE[w % BOSS_SIZE.size()])
@@ -172,11 +174,6 @@ func _fill(reached: int) -> void:
 			_sprite(STAR_ON if s < got else STAR_OFF, pos + Vector2(-29.0 + float(s) * 29.0, 43.0 if s == 1 else 37.0), 0.46)
 	for p in Modes.DESCENT:   # o brinquedo marca as fases que tem descida
 		_sprite(load("res://cenarios/%s.png" % RIDES[Modes.DESCENT[p]]), node_pos(p) + Vector2(48, -48), 0.2)
-	# a Terra Adormecida espera os mundos de expansao
-	for i in Worlds.PER_WORLD:
-		var q := UiKit.label("?", 44, Color(0.62, 0.48, 0.85), SPOTS[i] + Vector2(float(Worlds.COUNT) * TILE - 50.0, -40.0), Vector2(100, 60))
-		q.add_theme_constant_override("outline_size", 10)
-		_dyn.add_child(q)
 	var cup := _sprite(preload("res://mapa/final_trofeu.png"), PODIUM + Vector2(float(TILES - 1) * TILE - 78.0, -34.0), 0.42)
 	if Save.wins(_player) == 0:
 		cup.modulate = Color(0.25, 0.22, 0.40, 0.75)   # so a sombra, ate vencer o jogo
@@ -210,9 +207,6 @@ func _refresh_pick() -> void:
 	elif _world < Worlds.COUNT:
 		_title.text = Worlds.NAMES[_world]
 		_hint.text = "Fechado! Vença o chefão do mundo anterior     B: voltar"
-	elif _world < TILES - 1:
-		_title.text = "Terra Adormecida"
-		_hint.text = "Novas aventuras vão acordar aqui!     B: voltar"
 	else:
 		_title.text = "Festa Final"
 		_hint.text = "A taça é sua! Parabéns!     B: voltar" if Save.wins(_player) > 0 else "Vença todos os chefões para ganhar a taça!     B: voltar"
@@ -232,7 +226,9 @@ func open_travel(player: int, from: int, to: int) -> void:
 	_look(node_pos(from), 1.0)
 	var left := Worlds.PER_WORLD - 1 - to % Worlds.PER_WORLD
 	_title.text = "Fase %d: %s" % [to + 1, Biomes.name_of(Worlds.biome_of(to))]
-	if left == 0:
+	if to >= Worlds.EXPEDITION:
+		_hint.text = "No fim da fase: %s!" % Bosses.name_of(Worlds.boss_of(to))
+	elif left == 0:
 		_hint.text = "Chegou o castelo do chefão: %s!" % Bosses.name_of(to / Worlds.PER_WORLD)
 	elif to % Worlds.PER_WORLD == 0:
 		_hint.text = "%s! Mais difícil e com desafios novos!" % Worlds.NAMES[to / Worlds.PER_WORLD]

@@ -4,18 +4,18 @@ extends RefCounted
 ## (Art.boss) com o indice de cenario em FALLBACK.
 ## Quadros: idle0 idle1 idle2 windup throw hurt  (ver ARTES.md, parte 4)
 
-const IDS := ["robo", "dragao", "golem", "fera"]
-const NAMES := ["Rei Robô Maluco", "Dragão Tempestade", "Golem de Cristal", "Fera Encantada"]
-const FALLBACK := [4, 1, 0, 0]
+const IDS := ["robo", "dragao", "golem", "fera", "caveira", "polvo", "rex", "guardiao"]
+const NAMES := ["Rei Robô Maluco", "Dragão Tempestade", "Golem de Cristal", "Fera Encantada", "Capitão Caveira", "Polvo Gigante", "Rex do Vulcão", "Guardião de Pedra"]
+const FALLBACK := [4, 1, 0, 0, 0, 0, 0, 0]
 const FRAMES := ["idle0", "idle1", "idle2", "windup", "throw", "hurt"]
-const FLOATING := [false, false, false, false]
+const FLOATING := [false, false, false, false, false, false, false, false]
 ## projétil de cada chefão (chefes/proj_<nome>.png); sem imagem, usa o pedregulho desenhado por código
-const PROJECTILES := ["energy", "fire", "rock", "rose"]
+const PROJECTILES := ["energy", "fire", "rock", "rose", "bala", "tinta", "lava", "bloco"]
 const HP := 3            # no primeiro mundo; cada mundo seguinte tem 1 a mais (ate 5)
 const MAX_HP := 5
 ## desafio que machuca cada chefao (game/challenge.gd); o Golem mistura os tres no ultimo golpe
 ## e a Fera ("mix") troca de desafio a cada golpe
-const CHALLENGE := ["ball", "buckets", "arrows", "mix"]
+const CHALLENGE := ["ball", "buckets", "arrows", "mix", "ball", "buckets", "arrows", "mix"]
 const REWARD_SCORE := 300
 const REWARD_APPLES := 40
 
@@ -33,6 +33,8 @@ static func projectile(cycle: int) -> String:
 
 
 static func hp_for(cycle: int) -> int:
+	if idx(cycle) >= 4:
+		return HP   # os da Expedicao vem um por fase: lutas curtas
 	return mini(HP + cycle, MAX_HP)
 
 

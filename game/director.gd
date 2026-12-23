@@ -32,11 +32,12 @@ const K_PET := 4
 const K_MOUNT := 5
 const K_BUCKET := 6
 ## a novidade de cada cenario aparece sempre: um a cada SIGN_EVERY desafios
-const SIGNATURE := ["hole", "hopper", "ice", "jelly", "meteor", "jelly", "hole", "meteor", "hopper", "ice", "hopper", "ice", "hopper"]
+const SIGNATURE := ["hole", "hopper", "ice", "jelly", "meteor", "jelly", "hole", "meteor", "hopper", "ice", "hopper", "ice", "hopper",
+	"roller", "hopper", "roller", "hole"]
 ## desenho proprio de cada novidade no 4o mundo: [padrao de sempre] -> obstaculo do cenario
 const SKIN := {5: {"jelly": "pudding"}, 6: {"hole": "river"}, 7: {"meteor": "firework"}, 9: {"ice": "wax"}, 11: {"ice": "lago"}}
 const MONSTERS := ["bau", "mao", "caixa", "fliperama"]   # Mansao do Susto e Cidade
-const FLYER := {11: "coruja", 12: "morcego"}   # nestes cenarios a abelha e outro bicho
+const FLYER := {11: "coruja", 12: "morcego", 13: "papagaio_voa", 14: "aguaviva", 15: "ptero_voa", 16: "morcego_voa"}   # nestes cenarios a abelha e outro bicho
 const SIGN_EVERY := 4
 const HERO_X := 270.0
 
@@ -251,7 +252,7 @@ func _add_bird(kind: String, x: float, cy: float) -> Obs:
 	o.high = d.get("high", false)
 	o.vx_extra = d.get("vx_extra", 0.0)
 	o.key = kind
-	if kind == "bee" and FLYER.has(biome):
+	if FLYER.has(biome) and (kind == "bee" or biome >= Biomes.PIRATES):   # na Expedicao, todo voador e da fase
 		var who: String = FLYER[biome]
 		o.key = who
 		o.node = _pool.acquire(who, _obs_root, func() -> Node2D:

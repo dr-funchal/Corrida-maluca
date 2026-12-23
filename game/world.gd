@@ -17,7 +17,8 @@ const DAY_LEN := 120.0
 
 ## cenarios com imagens 3D em cenarios/<nome>_{longe,meio,chao}.png (feitas por tools/cenarios3d);
 ## os outros usam o desenho de art.gd
-const SCENES := {5: "restaurante", 6: "amazonia", 7: "china", 8: "reino", 9: "franca", 10: "mansao", 11: "inverno", 12: "cidade"}
+const SCENES := {5: "restaurante", 6: "amazonia", 7: "china", 8: "reino", 9: "franca", 10: "mansao", 11: "inverno", 12: "cidade",
+	13: "piratas", 14: "mar", 15: "dinos", 16: "templo"}
 const LAYER_BOTTOM := [580.0, 660.0, 724.0]   # borda de baixo de cada faixa na tela
 
 var biome := 0
@@ -136,13 +137,20 @@ func _set_pictures() -> void:
 	var id: String = SCENES.get(biome, "")
 	if id != "" and not ResourceLoader.exists("res://cenarios/%s_longe.png" % id):
 		id = ""
+	var full := id != "" and ResourceLoader.exists("res://cenarios/%s_chao.png" % id)   # sem chao pintado: usa o do codigo
 	for i in 3:
-		_layers[i].visible = id != ""
-		_layers[i].texture = load("res://cenarios/%s_%s.png" % [id, ["longe", "meio", "chao"][i]]) if id != "" else null
-		if id != "":
+		var has := id != "" and (i == 0 or full)
+		_layers[i].visible = has
+		_layers[i].texture = load("res://cenarios/%s_%s.png" % [id, ["longe", "meio", "chao"][i]]) if has else null
+		if has:
 			_layers[i].position.y = LAYER_BOTTOM[i] - _layers[i].texture.get_height()
-	for n in _far + _mid + _ground:
+	_layers[0].modulate = Color(1, 1, 1, 0.74) if biome >= Biomes.PIRATES else Color.WHITE   # mais suave: os obstaculos aparecem
+	if id != "" and not full:
+		_layers[0].position.y = GROUND_Y + 6.0 - _layers[0].texture.get_height()
+	for n in _far + _mid:
 		n.visible = id == ""
+	for n in _ground:
+		n.visible = not full
 	for i in _clouds.size():
 		_clouds[i].self_modulate.a = 1.0 if id == "" else 0.0
 		_cloud_pics[i].texture = load("res://cenarios/nuvem.png") if id != "" else null
@@ -163,7 +171,7 @@ func set_biome(i: int) -> void:
 	Events.biome_changed.emit(biome)
 	dark.set_on(biome == Biomes.MANSION)
 	_ghost.texture = load("res://cenarios/susto_2.png") if biome == Biomes.MANSION and ResourceLoader.exists("res://cenarios/susto_2.png") else null
-	var own := biome in Biomes.OWN_LIGHT
+	var own := biome in Biomes.OWN_LIGHT or biome >= Biomes.PIRATES
 	_sun.visible = biome != 4 and not own
 	_moon.visible = not own
 	_stars.visible = not own
@@ -242,7 +250,11 @@ func update(delta: float, speed: float) -> void:
 	var dusk := clampf(1.0 - absf(day) / 0.3, 0.0, 1.0)
 	var tint := Color.WHITE.lerp(Color(1.0, 0.78, 0.62), dusk * 0.55)
 	var nm := night * (0.5 if biome == 4 else 0.85)
-	if biome in Biomes.OWN_LIGHT:   # a luz nao muda com a hora; o fundo mais escuro destaca os obstaculos
+	if biome >= Biomes.PIRATES:   # Expedicao: a imagem ja e de dia
+		tint = Color.WHITE
+		nm = 0.0
+		night = 0.0
+	elif biome in Biomes.OWN_LIGHT:   # a luz nao muda com a hora; o fundo mais escuro destaca os obstaculos
 		tint = Color(0.62, 0.60, 0.78) if biome == Biomes.MANSION else (Color(0.62, 0.62, 0.74) if biome == Biomes.CITY else Color(0.80, 0.82, 0.94))
 		nm = 0.0
 		night = 0.0

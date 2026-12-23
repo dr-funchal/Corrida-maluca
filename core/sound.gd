@@ -126,6 +126,8 @@ func _on_biome(b: int) -> void:
 	# a faixa 5 e a do superpoder e a 11 a do final: os cenarios pulam essas duas
 	warp(false)
 	_biome = b if b < SUPER_TRACK else (b + 1 if b + 1 < ENDING_TRACK else b + 2)
+	if b >= 13:   # a Expedicao reaproveita musicas
+		_biome = {13: 1, 14: 9, 15: 7, 16: 8}[b]
 	if not _star:
 		music(_biome)
 

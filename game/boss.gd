@@ -145,7 +145,7 @@ func _special_in() -> bool:
 
 
 func _special() -> String:
-	match Bosses.idx(_cycle):
+	match Bosses.idx(_cycle) % 4:
 		1:
 			return ["lob", "breath"][randi() % 2]
 		2:

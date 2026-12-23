@@ -952,7 +952,7 @@ func _relay_finish() -> void:
 
 
 func _start_boss() -> void:
-	boss_cycle = phase / 5
+	boss_cycle = Worlds.boss_of(phase) if adventure else phase / 5
 	boss.hard = adapt >= 1.15
 	boss.start(boss_cycle, director, cfg.ease < 0.8 or adapt < 0.88)
 	challenge.auto = (autotest and not fuzz) or demo
@@ -1272,7 +1272,7 @@ func _update_phase(delta: float, sp: float) -> void:
 		return
 	director.hold = true
 	if bossy and not boss_done:
-		if not boss.active and boss_cycle != phase / 5 and director.obstacles.is_empty():
+		if not boss.active and boss_cycle != Worlds.boss_of(phase) and director.obstacles.is_empty():
 			_start_boss()
 		return
 	if boss.active:
@@ -1409,7 +1409,7 @@ func _on_zone(o) -> void:
 
 ## No Espaco e no Reino Magico a gravidade e menor (menos durante o chefao, para a luta ser igual em todos os mundos).
 func _low_gravity() -> bool:
-	return adventure and (world.biome == 4 or world.biome == 8) and not boss.active and boss_cycle < 0
+	return adventure and (world.biome == 4 or world.biome == 8 or world.biome == Biomes.SEA) and not boss.active and boss_cycle < 0
 
 
 func _hero_physics(delta: float) -> void:

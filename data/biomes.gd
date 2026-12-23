@@ -45,11 +45,27 @@ const LIST := [
 	 "g_dark": Color(0.25, 0.55, 0.78), "tuft": Color(0.90, 0.92, 1.0), "decor": 11, "cloud": Color(1, 1, 1, 0.0), "obstacles": ["ourico", "treno", "pinguins"]},
 	{"name": "Cidade do Outro Lado", "sky_top": Color("06303a"), "sky_bot": Color("2a8f8c"), "far": Color(0.20, 0.45, 0.50), "mid": Color(0.45, 0.30, 0.45),
 	 "tree": 12, "tree_col": Color(0.45, 0.30, 0.45), "g_top": Color(0.55, 0.48, 0.62), "g_hi": Color(0.68, 0.60, 0.74), "g_dirt": Color(0.30, 0.22, 0.32),
-	 "g_dark": Color(0.22, 0.15, 0.25), "tuft": Color(0.55, 0.48, 0.62), "decor": 12, "cloud": Color(1, 1, 1, 0.0), "obstacles": ["fliperama", "triciclo", "poste"]}
+	 "g_dark": Color(0.22, 0.15, 0.25), "tuft": Color(0.55, 0.48, 0.62), "decor": 12, "cloud": Color(1, 1, 1, 0.0), "obstacles": ["fliperama", "triciclo", "poste"]},
+	{"name": "Ilha dos Piratas", "sky_top": Color("3fa9f0"), "sky_bot": Color("dff6ff"), "far": Color("8fd0e8"), "mid": Color("48b0a0"),
+	 "tree": 6, "tree_col": Color("48b0a0"), "g_top": Color("f2d08a"), "g_hi": Color("fbe6b0"), "g_dirt": Color("c9975a"),
+	 "g_dark": Color("a87840"), "tuft": Color("e8c070"), "decor": 1, "cloud": Color(1, 1, 1, 0.0), "obstacles": ["barril", "bautesouro", "ancora", "balas", "carangueijo"]},
+	{"name": "Fundo do Mar", "sky_top": Color("0b6fb8"), "sky_bot": Color("7fe0f0"), "far": Color("3a9cc8"), "mid": Color("2a7fa8"),
+	 "tree": 6, "tree_col": Color("2a7fa8"), "g_top": Color("e8d6a0"), "g_hi": Color("f6e8c0"), "g_dirt": Color("b89a68"),
+	 "g_dark": Color("9a7e50"), "tuft": Color("d8c488"), "decor": 1, "cloud": Color(1, 1, 1, 0.0), "obstacles": ["ostra", "coral", "ourico_mar", "eremita"]},
+	{"name": "Terra dos Dinossauros", "sky_top": Color("58b8e8"), "sky_bot": Color("ffe9c0"), "far": Color("8fbf9a"), "mid": Color("3f9a4a"),
+	 "tree": 6, "tree_col": Color("3f9a4a"), "g_top": Color("7aa83c"), "g_hi": Color("9cc850"), "g_dirt": Color("7a5030"),
+	 "g_dark": Color("5e3c24"), "tuft": Color("8cbc46"), "decor": 6, "cloud": Color(1, 1, 1, 0.0), "obstacles": ["tronco", "ovo", "ninho", "pedralava", "planta"]},
+	{"name": "Templo Perdido", "sky_top": Color("5ab4d8"), "sky_bot": Color("fff0c0"), "far": Color("9fc090"), "mid": Color("4a8a48"),
+	 "tree": 6, "tree_col": Color("4a8a48"), "g_top": Color("c8b47c"), "g_hi": Color("e0cf9c"), "g_dirt": Color("8a7450"),
+	 "g_dark": Color("6c5a3c"), "tuft": Color("b8a468"), "decor": 6, "cloud": Color(1, 1, 1, 0.0), "obstacles": ["pedrarolante", "coluna", "vaso_antigo", "cobra", "tocha"]}
 ]
 const MANSION := 10
 const WINTER := 11
 const CITY := 12
+const PIRATES := 13   # 5o mundo: a Expedicao (fases 21 a 24)
+const SEA := 14
+const DINOS := 15
+const TEMPLE := 16
 const OWN_LIGHT := [MANSION, WINTER, CITY]   # a imagem ja tem ceu e luz: sem sol, lua, nuvens e hora do dia
 
 
