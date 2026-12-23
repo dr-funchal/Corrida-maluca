@@ -8,7 +8,7 @@ const BACKUP := "user://save_v2.bak"
 const VERSION := 3
 ## Zerada geral pedida pela familia: aumente RESET para zerar de novo recordes e macas de todos, uma vez so por
 ## aparelho. Fantasias, figurinhas, estrelas e mundos abertos ficam. O save anterior vai para RESET_BACKUP.
-const RESET := 1
+const RESET := 2
 const RESET_BACKUP := "user://save_antes_de_zerar_%d.json"
 const HISTORY_MAX := 300
 const Players = preload("res://data/players.gd")
