@@ -1,12 +1,14 @@
 extends SceneTree
 ## Ferramenta (so para o desenvolvimento): recorta de arte-nova/todas_poses.png as poses de frente
-## que a tela de escolha usa (personagens/<prefixo>_frente.png e _frente_pulo.png) e o rosto redondo.
+## que a tela de escolha usa (personagens/<prefixo>_frente.png e _frente_pulo.png) e, de arte-nova/retratos.png, o rosto redondo.
 ## Uso: godot --headless --path . --script tools/recortar_menu.gd
 
 const SHEET := "res://arte-nova/todas_poses.png"
 const COL_W := 161
-## prefixo: [topo da linha na folha, numero da foto, cor do fundo do rosto, desvio do rosto]
-const WHO := {"t": [1932, 3, "ffddcf", 0.10], "b": [1290, 4, "d8f0dc", 0.10]}
+const PORTRAITS := "res://arte-nova/retratos.png"
+const FACE_SIDE := 600
+## prefixo: [topo da linha na folha, numero da foto, cor do fundo do rosto, centro do rosto em retratos.png]
+const WHO := {"t": [1932, 3, "ffddcf", 458], "b": [1290, 4, "d8f0dc", 1327]}
 const POSES := {"frente": [0, "stand"], "frente_pulo": [2, "jump"]}
 
 
@@ -17,14 +19,13 @@ func _init() -> void:
 		for nm in POSES:
 			var col: int = POSES[nm][0]
 			var im := _figure(sheet.get_region(Rect2i(col * COL_W, WHO[pre][0] - 10, COL_W, 170)))
-			if nm == "frente":
-				_face(im, WHO[pre][1], Color(WHO[pre][2]), WHO[pre][3])
 			# mesma altura da pose que o jogo ja usava, para o tamanho na tela nao mudar
 			var old := Image.load_from_file(ProjectSettings.globalize_path("res://personagens/%s_%s.png" % [pre, POSES[nm][1]]))
 			var k := float(old.get_height()) / float(im.get_height())
 			im.resize(int(round(im.get_width() * k)), old.get_height(), Image.INTERPOLATE_LANCZOS)
 			im.save_png("res://personagens/%s_%s.png" % [pre, nm])
 			print(pre, "_", nm, " ", im.get_size())
+	_faces()
 	quit()
 
 
@@ -69,18 +70,19 @@ func _figure(cell: Image) -> Image:
 	return cell.get_region(cell.get_used_rect())
 
 
-## Rosto: quadrado no topo da figura, centrado na cabeca.
-func _face(pose: Image, n: int, bg: Color, shift: float) -> void:
-	var s := int(pose.get_height() * 0.27)
-	var sx := 0.0
-	var cnt := 0
-	for y in range(0, int(pose.get_height() * 0.08)):
-		for x in pose.get_width():
-			if pose.get_pixel(x, y).a > 0.5:
-				sx += x
-				cnt += 1
-	var face := Image.create(s, s, false, Image.FORMAT_RGBA8)
-	face.fill(bg)
-	face.blend_rect(pose, Rect2i(int(sx / maxi(cnt, 1) + s * shift) - s / 2, 0, s, s), Vector2i(0, int(s * 0.04)))
-	face.resize(256, 256, Image.INTERPOLATE_LANCZOS)
-	face.save_png("res://fotos/%d.png" % n)
+## Fotos redondas: recorta os dois retratos de arte-nova/retratos.png (um em cada metade).
+func _faces() -> void:
+	var img := Image.load_from_file(ProjectSettings.globalize_path(PORTRAITS))
+	img.convert(Image.FORMAT_RGBA8)
+	# franja colorida do recorte: o que e quase transparente some
+	for y in img.get_height():
+		for x in img.get_width():
+			if img.get_pixel(x, y).a < 0.5:
+				img.set_pixel(x, y, Color(0, 0, 0, 0))
+	for pre in WHO:
+		var side: int = FACE_SIDE
+		var face := Image.create(side, side, false, Image.FORMAT_RGBA8)
+		face.fill(Color(WHO[pre][2]))
+		face.blend_rect(img, Rect2i(int(WHO[pre][3]) - side / 2, 15, side, side), Vector2i.ZERO)
+		face.resize(512, 512, Image.INTERPOLATE_LANCZOS)
+		face.save_png("res://fotos/%d.png" % WHO[pre][1])
