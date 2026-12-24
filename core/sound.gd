@@ -11,6 +11,7 @@ const MUSIC_GAIN := [0.0, 2.0, 4.5, 3.0, 3.5, 0.0, 2.0, 2.5, 3.0, 3.5, 2.5, 2.5,
 const SUPER_TRACK := 5
 const ENDING_TRACK := 11
 const Players = preload("res://data/players.gd")
+const Tremor = preload("res://core/tremor.gd")
 
 var music_on := true
 var voice_on := true
@@ -34,6 +35,7 @@ var _star := false
 
 
 func _ready() -> void:
+	Tremor.setup()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	music_on = bool(Save.get_setting("music", true))
 	voice_on = bool(Save.get_setting("voice", true))
@@ -251,6 +253,7 @@ func toggle_music() -> void:
 
 
 func play(n: String) -> void:
+	Tremor.sound(n)
 	if not sfx.has(n):
 		return
 	var p: AudioStreamPlayer = _players[_next]

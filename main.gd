@@ -1589,6 +1589,7 @@ func _tricks() -> void:
 		invul = maxf(invul, Movimentos.DASH_TIME + 0.25)
 		Sound.play("zip")
 		Sound.play("whistle")
+		Sound.Tremor.buzz(20, 60, 220)
 		mv.bit("fx_rastro", Vector2(HERO_X - 90.0, GROUND_Y + hero_y - 70.0), 0.45, false)
 
 
