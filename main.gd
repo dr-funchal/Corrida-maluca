@@ -38,6 +38,7 @@ const Story = preload("res://game/story.gd")
 const Ladrao = preload("res://game/ladrao.gd")
 const Canhao = preload("res://game/canhao.gd")
 const Semaforo = preload("res://game/semaforo.gd")
+const Surpresa = preload("res://game/surpresa.gd")
 const Quests = preload("res://data/quests.gd")
 const Costumes = preload("res://data/costumes.gd")
 const Boss = preload("res://game/boss.gd")
@@ -169,6 +170,7 @@ var story                     # game/story.gd: como cada modo comeca e termina
 var _monster := ""
 var ladrao                    # game/ladrao.gd
 var semaforo                  # game/semaforo.gd
+var surpresa                  # game/surpresa.gd (galinha maluca)
 var postcard: Sprite2D
 var canhao                    # game/canhao.gd
 var late_done := false        # o segundo modo da fase (Modes.LATE) ja comecou
@@ -385,6 +387,13 @@ func _build_world() -> void:
 	canhao = Canhao.new()
 	add_child(canhao)
 	canhao.setup(world.obs_root, world.fx_root)
+	surpresa = Surpresa.new()
+	add_child(surpresa)
+	surpresa.setup(world.obs_root, world.fx_root, director)
+	surpresa.say.connect(func(line: String, text: String) -> void:
+		Sound.say_now(line)
+		_banner(text, 2.0))
+	surpresa.burst.connect(func(pos: Vector2, color: Color) -> void: _burst(pos, color, 14, 360.0))
 	semaforo = Semaforo.new()
 	add_child(semaforo)
 	semaforo.setup(world.fx_root, director)
@@ -550,6 +559,7 @@ func _on_start_requested(player: int) -> void:
 # =============================================================== estados
 
 func _clear_dynamic() -> void:
+	surpresa.stop()
 	director.clear()
 	for p in parts:
 		p.life = 0.0
@@ -1121,6 +1131,7 @@ func _stop_modes() -> void:
 	ladrao.stop()
 	canhao.stop()
 	semaforo.stop()
+	surpresa.reset()
 	postcard.visible = false
 
 
@@ -1347,10 +1358,13 @@ func _update_phase(delta: float, sp: float) -> void:
 	if semaforo.busy():
 		hud.update_track(phase_t / length, phase_apples, Worlds.apple_goal(phase, cfg.ease), phase_hits == 0)
 		return
-	if mid_st == 0 and Modes.MID.has(phase) and phase_t > length * (Modes.AT_CITY if world.biome == Biomes.CITY else Modes.AT) and not portal.visible and portal_st != 1 and not director.raining():
+	if adventure and phase < Worlds.PER_WORLD and not surpresa.done and mid_st != 1 and not boss.active and not director.raining() and not voo.riding() and not canhao.active and not ladrao.active and not fuga.active:
+		if phase_t > (3.0 if bossy else length * 0.22) and phase_t < length - (10.0 if bossy else 20.0):
+			surpresa.start(world.biome, cfg.ease < 0.8)
+	if mid_st == 0 and not surpresa.busy() and Modes.MID.has(phase) and phase_t > length * (Modes.AT_CITY if world.biome == Biomes.CITY else Modes.AT) and not portal.visible and portal_st != 1 and not director.raining():
 		_start_mid()
 		return
-	if mid_st == 2 and not late_done and Modes.LATE.has(phase) and phase_t > length * Modes.LATE_AT and not fuga.active and not director.raining():
+	if mid_st == 2 and not surpresa.busy() and not late_done and Modes.LATE.has(phase) and phase_t > length * Modes.LATE_AT and not fuga.active and not director.raining():
 		late_done = true
 		_start_mid(Modes.LATE[phase])
 		return
@@ -1369,7 +1383,7 @@ func _update_phase(delta: float, sp: float) -> void:
 	hud.update_track(phase_t / length, phase_apples, Worlds.apple_goal(phase, cfg.ease), phase_hits == 0)
 	if phase_hits >= 2 and lives <= 1:
 		director.help_heart()
-	if phase_t < length:
+	if phase_t < length or surpresa.busy():
 		return
 	director.hold = true
 	if bossy and not boss_done:
@@ -1728,8 +1742,16 @@ func _update_play(delta: float) -> void:
 	if boss.active and not on_ground and challenge.hero_move().get("pose", "") == "baixo":
 		hero_vy = maxf(hero_vy, 2600.0)
 
+	surpresa.tick(delta, sp, _hero_rect(), (autotest and not fuzz) or demo)
+	if surpresa.floating():
+		hero_y = move_toward(hero_y, surpresa.float_y(), 620.0 * delta)
+		hero_vy = 0.0
+		on_ground = false
+		jump_buf = 0.0
+		ducking = false
+
 	# fisica do heroi
-	if not voo.flying and not story.holds_hero():
+	if not voo.flying and not story.holds_hero() and not surpresa.floating():
 		_hero_physics(delta)
 
 	# poderes e invulnerabilidade
@@ -1772,8 +1794,8 @@ func _update_play(delta: float) -> void:
 	var hero_info := {
 		"rect": _hero_rect(),
 		"center": _hero_center(),
-		"collide": cfg.collisions and state == State.PLAY and (invul <= 0.0 or super_t > 0.0),
-		"smash": super_t > 0.0,
+		"collide": cfg.collisions and state == State.PLAY and (invul <= 0.0 or super_t > 0.0 or surpresa.on()),
+		"smash": super_t > 0.0 or surpresa.on(),
 		"playing": state == State.PLAY,
 	}
 	if boss.active:
@@ -1805,7 +1827,7 @@ func _animate_hero(delta: float, sp: float) -> void:
 	var hs: float = Players.hero_scale(sel)
 	var sup := 1.22 if super_t > 0.0 else 1.0
 	run_t += delta * (6.0 + sp / 60.0)
-	rt.scale = rt.scale.lerp(Vector2(hs * sup, hs * sup), minf(1.0, 15.0 * delta))
+	rt.scale = rt.scale.lerp(Vector2(hs * sup, hs * sup) * surpresa.squash(), minf(1.0, 15.0 * delta))
 	rt.position = Vector2(HERO_X + story.hero_dx, GROUND_Y + hero_y)
 	var pose := "stand"
 	if state == State.OVER:
@@ -1848,6 +1870,11 @@ func _animate_hero(delta: float, sp: float) -> void:
 		var mid := Vector2(0, -85.0)
 		rt.rotation = act["rot"]
 		rt.position += act["off"] + mid - mid.rotated(act["rot"])
+	rt.position.y -= surpresa.lift()
+	if surpresa.upside():   # de cabeca para baixo no raio do disco
+		var belly := Vector2(0, -85.0 * hs)
+		rt.rotation = PI + sin(t * 3.0) * 0.25
+		rt.position += belly - belly.rotated(rt.rotation)
 	var lying := mounted and pose == "mduck"
 	if lying:
 		rt.position.y -= absf(sin(run_t * 0.9)) * 3.0   # rasteja
@@ -1901,6 +1928,8 @@ func _lose_apples() -> void:
 
 
 func _hit() -> void:
+	if surpresa.on():
+		return
 	streak = 0
 	phase_hits += 1
 	if autotest:

@@ -3,6 +3,7 @@ extends RefCounted
 ## O desenho de cada id fica em Art.obstacle(). Cada bioma escolhe os seus em data/biomes.gd.
 
 const DEF := {
+	"fardo": [34.0, 72.0], "vaso": [28.0, 82.0], "caveira": [34.0, 72.0], "presentes": [36.0, 84.0], "treno_neve": [48.0, 62.0], "gelatina": [38.0, 66.0], "rosquinha": [36.0, 70.0], "robo": [30.0, 84.0],
 	"rock": [40.0, 62.0], "rock_sand": [40.0, 62.0], "rock_ice": [40.0, 62.0], "rock_moon": [40.0, 62.0],
 	"cactus": [30.0, 100.0], "log": [62.0, 52.0], "mushroom": [38.0, 70.0],
 	"snowman": [34.0, 104.0], "lollipop": [28.0, 114.0], "cupcake": [40.0, 74.0],

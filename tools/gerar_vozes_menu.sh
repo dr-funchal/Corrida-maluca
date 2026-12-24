@@ -126,6 +126,13 @@ hist_fugiu|Ah! Ele escapou!
 hist_acertou|Muito bem! Que pontaria!
 hist_cartoes|O guaxinim levou os cartões-postais! Vamos buscar!
 hist_postal|Recuperamos um cartão-postal!
+hist_galinha|Olha a galinha maluca!
+hist_ovo|Pegue o ovo dourado!
+hist_vacas|Surpresa maluca! Chuva de vacas!
+hist_cactos|Surpresa maluca! Cactos roqueiros!
+hist_bola|Surpresa maluca! Bola de neve gigante!
+hist_balao|Surpresa maluca! Você virou um balão!
+hist_porcos|Surpresa maluca! O disco dos porquinhos!
 hist_sinal|Pare! Segure para baixo!
 hist_sinal_verde|Sinal verde! Corre!
 hist_desce_metro|O metrô! Vamos entrar na estação!

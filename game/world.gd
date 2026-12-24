@@ -17,7 +17,7 @@ const DAY_LEN := 120.0
 
 ## cenarios com imagens 3D em cenarios/<nome>_{longe,meio,chao}.png (feitas por tools/cenarios3d);
 ## os outros usam o desenho de art.gd
-const SCENES := {5: "restaurante", 6: "amazonia", 7: "china", 8: "reino", 9: "franca", 10: "mansao", 11: "inverno", 12: "cidade",
+const SCENES := {0: "f_campo", 1: "f_deserto", 2: "f_neve", 3: "f_doces", 4: "f_espaco", 5: "restaurante", 6: "amazonia", 7: "china", 8: "reino", 9: "franca", 10: "mansao", 11: "inverno", 12: "cidade",
 	13: "piratas", 14: "mar", 15: "dinos", 16: "templo",
 	17: "centro", 18: "paulista", 19: "salvador", 20: "paris", 21: "roma"}
 const LAYER_BOTTOM := [580.0, 660.0, 724.0]   # borda de baixo de cada faixa na tela
@@ -147,7 +147,7 @@ func _set_pictures() -> void:
 		_layers[i].texture = load("res://cenarios/%s_%s.png" % [id, ["longe", "meio", "chao"][i]]) if has else null
 		if has:
 			_layers[i].position.y = LAYER_BOTTOM[i] - _layers[i].texture.get_height()
-	_layers[0].modulate = Color(1, 1, 1, 0.74) if biome >= Biomes.PIRATES else Color.WHITE   # mais suave: os obstaculos aparecem
+	_layers[0].modulate = Color(1, 1, 1, 0.74) if biome >= Biomes.PIRATES or biome < 5 else Color.WHITE   # mais suave: os obstaculos aparecem
 	if id != "" and not full:
 		for i in 2:   # sem chao pintado: as duas faixas encostam no chao do codigo
 			if _layers[i].texture != null:
@@ -160,7 +160,7 @@ func _set_pictures() -> void:
 		n.visible = not full
 	for i in _clouds.size():
 		_clouds[i].self_modulate.a = 1.0 if id == "" else 0.0
-		_cloud_pics[i].texture = load("res://cenarios/nuvem.png") if id != "" else null
+		_cloud_pics[i].texture = load("res://cenarios/nuvem.png") if id != "" and biome > 4 else null
 
 
 ## Troca o cenario (0 Campo, 1 Deserto, 2 Neve, 3 Doces, 4 Espaco) e avisa por Events.
@@ -179,7 +179,7 @@ func set_biome(i: int) -> void:
 	dark.set_on(biome == Biomes.MANSION)
 	_ghost.texture = load("res://cenarios/susto_2.png") if biome == Biomes.MANSION and ResourceLoader.exists("res://cenarios/susto_2.png") else null
 	var own := biome in Biomes.OWN_LIGHT or biome >= Biomes.PIRATES
-	_sun.visible = biome != 4 and not own
+	_sun.visible = biome > 4 and not own   # os cenarios 0 a 4 ja tem o proprio ceu
 	_moon.visible = not own
 	_stars.visible = not own
 	snow.set_on(biome == Biomes.WINTER)
