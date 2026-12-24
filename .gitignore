@@ -37,3 +37,6 @@ ARTES.md
 PLANO.md
 tools/gerar_vozes.sh
 tools/vozes_openrouter.py
+
+# Video de demonstracao (rostos e nomes da familia)
+video/

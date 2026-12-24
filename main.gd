@@ -216,6 +216,10 @@ func _ready() -> void:
 				add_child(cam)
 		if "--cat" in args:
 			sel = 1
+		if "--gravar" in args:
+			var grava = load("res://tools/gravar_demo.gd").new()
+			grava.main = self
+			add_child.call_deferred(grava)
 		for a in args:
 			if a.begins_with("--p="):
 				sel = int(a.substr(4))
