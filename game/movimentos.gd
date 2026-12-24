@@ -1,15 +1,14 @@
 extends Node
 ## Movimentos novos: pulo duplo, planar, pisao e arrancada. Cada mundo ensina um (a galinha mostra) e ele
-## fica para sempre. O nivel da pessoa diz quais ela usa: Facil so planar; Normal soma pulo duplo e pisao;
-## Dificil os quatro.
+## fica para sempre. Valem para todos: o nivel da pessoa so muda a dificuldade.
 
 const GROUND_Y := 596.0
 const HERO_X := 270.0
 const GLIDE_FALL := 170.0      # queda maxima com o paraquedas
 const DASH_TIME := 0.38
 const DASH_WAIT := 1.2
-## movimento -> [mundo que ensina (0..), nivel minimo, nivel maximo que ensina]
-const RULES := {"duplo": [0, 1], "planar": [1, 0], "pisao": [2, 1], "arranca": [3, 2]}
+## movimento -> mundo que ensina (0..)
+const RULES := {"duplo": 0, "planar": 1, "pisao": 2, "arranca": 3}
 const LESSONS := [["duplo", "hist_aula_duplo", "Aperte de novo no ar!", "aula_duplo"],
 	["planar", "hist_aula_planar", "Segure para planar!", "aula_planar"],
 	["pisao", "hist_aula_pisao", "No ar, aperte para baixo!", "aula_pisao"],
@@ -38,7 +37,7 @@ func setup(fx_root: Node2D) -> void:
 
 
 func has(move: String) -> bool:
-	return world >= RULES[move][0] and level >= RULES[move][1]
+	return world >= RULES[move]
 
 
 func moves() -> Array:
@@ -49,9 +48,9 @@ func moves() -> Array:
 	return out
 
 
-## Aula do mundo 'w', ou [] se nao ha novidade para este nivel.
+## Aula do mundo 'w', ou [] se o mundo nao traz movimento novo.
 func lesson(w: int) -> Array:
-	if w < 0 or w >= LESSONS.size() or level < RULES[LESSONS[w][0]][1]:
+	if w < 0 or w >= LESSONS.size():
 		return []
 	return LESSONS[w]
 
