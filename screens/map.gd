@@ -24,6 +24,8 @@ const Modes = preload("res://data/modes.gd")
 const W := 1280.0
 const TILE := 720.0            # largura de um trecho
 const TILES := Worlds.COUNT + 1
+const MEDALS := [Color(0.80, 0.50, 0.25), Color(0.80, 0.84, 0.90), Color(1.0, 0.80, 0.20)]
+const Niveis = preload("res://data/niveis.gd")
 const TRAVEL := 1.3
 const TRAVEL_WORLD := 2.4      # troca de mundo: passa pela estrela da descida
 
@@ -68,7 +70,7 @@ func setup() -> void:
 	add_child(_land)
 	for i in TILES:
 		var s := Sprite2D.new()
-		s.texture = load("res://mapa/mundo_%d.png" % (i + 1))
+		s.texture = load("res://mapa/trecho_%d.png" % (i + 1))   # tools/emendar_mapa.gd
 		s.centered = false
 		s.position.x = float(i) * TILE
 		_land.add_child(s)
@@ -171,6 +173,15 @@ func _fill(reached: int) -> void:
 		var num := UiKit.label(str(p + 1), 76, Color.WHITE, Vector2(-100, -66), Vector2(200, 106))
 		num.add_theme_constant_override("outline_size", 22)
 		coin.add_child(num)
+		var md := Save.medal(_player, p)
+		if md > 0:
+			var dot: ShapeS = ShapeS.new()
+			var mc: Color = MEDALS[md - 1]
+			dot.painter = func(c: CanvasItem) -> void:
+				c.draw_circle(Vector2.ZERO, 14.0, Color.WHITE)
+				c.draw_circle(Vector2.ZERO, 10.5, mc)
+			dot.position = pos + Vector2(-42, -40)
+			_dyn.add_child(dot)
 		var got := Save.star_count(_player, p)
 		for s in 3:
 			_sprite(STAR_ON if s < got else STAR_OFF, pos + Vector2(-29.0 + float(s) * 29.0, 43.0 if s == 1 else 37.0), 0.46)
@@ -229,12 +240,14 @@ func open_travel(player: int, from: int, to: int) -> void:
 	var wd := Worlds.world_of(to)
 	var left := Worlds.first_of(wd) + Worlds.size_of(wd) - 1 - to
 	_title.text = "Fase %d: %s" % [to + 1, Biomes.name_of(Worlds.biome_of(to))]
-	if to >= Worlds.EXPEDITION:
+	if Worlds.is_boss(to) and left > 0:
 		_hint.text = "No fim da fase: %s!" % Bosses.name_of(Worlds.boss_of(to))
-	elif left == 0:
+	elif left == 0 and Worlds.is_boss(to):
 		_hint.text = "Chegou o castelo do chefão: %s!" % Bosses.name_of(Worlds.boss_of(to))
 	elif to == Worlds.first_of(wd):
 		_hint.text = "%s! Mais difícil e com desafios novos!" % Worlds.NAMES[wd]
+	elif left == 0:
+		_hint.text = "Última fase deste mundo!"
 	else:
 		_hint.text = "Falta%s %d fase%s para o castelo do chefão!" % ["" if left == 1 else "m", left, "" if left == 1 else "s"]
 

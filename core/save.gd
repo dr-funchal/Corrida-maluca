@@ -6,6 +6,11 @@ extends Node
 const PATH := "user://save.json"
 const BACKUP := "user://save_v2.bak"
 const VERSION := 3
+## 2 = cinco mundos com 22 fases sem repeticao. Saves antigos tem as estrelas convertidas pelo cenario.
+const LAYOUT := 2
+const LAYOUT_BACKUP := "user://save_antes_dos_mundos.json"
+## cenario de cada uma das 29 fases antigas
+const OLD_BIOMES := [0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 0, 10, 11, 12, 4, 5, 6, 7, 8, 9, 13, 14, 15, 16, 17, 18, 19, 20, 21]
 ## Zerada geral pedida pela familia: aumente RESET para zerar de novo recordes e macas de todos, uma vez so por
 ## aparelho. Fantasias, figurinhas, estrelas e mundos abertos ficam. O save anterior vai para RESET_BACKUP.
 const RESET := 2
@@ -27,7 +32,7 @@ func _defaults() -> Dictionary:
 	var ps: Array = []
 	for i in Players.count():
 		ps.append(new_player())
-	return {"v": VERSION, "settings": {"music": true}, "players": ps, "relay_best": 0, "reset": RESET}
+	return {"v": VERSION, "layout": LAYOUT, "settings": {"music": true}, "players": ps, "relay_best": 0, "reset": RESET}
 
 
 func new_player() -> Dictionary:
@@ -44,12 +49,34 @@ func _load() -> void:
 		return
 	if int(d.get("v", 1)) >= 3:
 		_merge(d)
+		if int(data["layout"]) < LAYOUT and DirAccess.copy_absolute(PATH, LAYOUT_BACKUP) == OK:
+			convert_layout()
+			save()
 		if int(data["reset"]) < RESET:
 			_reset_scores()
 	else:
 		DirAccess.copy_absolute(PATH, BACKUP)
 		_migrate_v2(d)
 		_reset_scores()
+
+
+## Estrelas das fases antigas vao para a fase nova do mesmo cenario; o que era repetido se junta.
+func convert_layout() -> void:
+	for p in data["players"]:
+		var old: Dictionary = p["stars"]
+		var stars := {}
+		var far := 0
+		for k in old:
+			var i := int(k)
+			if i < 0 or i >= OLD_BIOMES.size():
+				continue
+			var n: int = Worlds.BIOMES.find(OLD_BIOMES[i])
+			stars[str(n)] = int(stars.get(str(n), 0)) | int(old[k])
+			if int(old[k]) & 1 != 0:
+				far = maxi(far, Worlds.world_of(n))
+		p["stars"] = stars
+		p["world"] = far
+	data["layout"] = LAYOUT
 
 
 ## So zera se a copia do save anterior foi mesmo gravada.
@@ -66,6 +93,7 @@ func _reset_scores() -> void:
 
 func _merge(d: Dictionary) -> void:
 	data["reset"] = int(d.get("reset", 0))
+	data["layout"] = int(d.get("layout", 1))
 	data["relay_best"] = int(d.get("relay_best", 0))
 	var st: Variant = d.get("settings", {})
 	if st is Dictionary:
@@ -219,6 +247,30 @@ func add_sticker(i: int, id: String) -> void:
 
 
 # ------------------------------------------------------------------- aventura
+
+## Nivel escolhido: 0 facil, 1 normal, 2 dificil. Sem escolha, o mais novo comeca no facil e os outros no dificil.
+func level(i: int) -> int:
+	var usual := 0 if float(Players.LIST[i]["ease"]) < 0.8 else 2
+	if data.is_empty():   # a cena principal se monta antes de o save carregar
+		return usual
+	return clampi(int(data["players"][i].get("level", usual)), 0, 2)
+
+
+func set_level(i: int, lv: int) -> void:
+	data["players"][i]["level"] = lv
+	save()
+
+
+## Melhor nivel em que a fase foi vencida: 0 nunca, 1 bronze, 2 prata, 3 ouro.
+func medal(i: int, phase: int) -> int:
+	return int(data["players"][i].get("medals", {}).get(str(phase), 0))
+
+
+func add_medal(i: int, phase: int, lv: int) -> void:
+	var m: Dictionary = data["players"][i].get("medals", {})
+	m[str(phase)] = maxi(int(m.get(str(phase), 0)), lv + 1)
+	data["players"][i]["medals"] = m
+
 
 ## Quantos mundos a crianca pode escolher no mapa (1 a 4). Quem ja venceu o Golem antes do 4o mundo existir tambem entra nele.
 func worlds_open(i: int) -> int:

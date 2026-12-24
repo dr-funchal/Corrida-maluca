@@ -33,5 +33,9 @@ const LIST := [
 	{"id": "meteor_run", "min_phase": 0, "min_time": 0.0, "weight": 1.8, "biomes": [0, 1, 2, 3], "min_world": 2},
 	{"id": "marathon", "min_phase": 0, "min_time": 0.0, "weight": 2.0, "min_world": 2},
 	# cidades
-	{"id": "sequencia", "min_phase": 0, "min_time": 0.0, "weight": 3.0, "min_world": 5},
+	{"id": "sequencia", "min_phase": 0, "min_time": 0.0, "weight": 3.0, "min_world": 4},
+	# movimentos novos: so entram para quem ja tem o movimento ("move")
+	{"id": "vao", "min_phase": 0, "min_time": 8.0, "weight": 1.3, "move": "duplo", "biomes": [0, 1, 6, 15, 16]},
+	{"id": "caixote", "min_phase": 0, "min_time": 4.0, "weight": 1.7, "move": "pisao"},
+	{"id": "parede", "min_phase": 0, "min_time": 6.0, "weight": 1.5, "move": "arranca"},
 ]

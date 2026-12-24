@@ -25,6 +25,7 @@ const InfoPanel = preload("res://screens/info_panel.gd")
 const Confirm = preload("res://screens/confirm.gd")
 const Pet = preload("res://game/pet.gd")
 const Worlds = preload("res://data/worlds.gd")
+const Niveis = preload("res://data/niveis.gd")
 const MapScreen = preload("res://screens/map.gd")
 const PhaseCard = preload("res://screens/phase_card.gd")
 const Ending = preload("res://screens/ending.gd")
@@ -39,6 +40,7 @@ const Ladrao = preload("res://game/ladrao.gd")
 const Canhao = preload("res://game/canhao.gd")
 const Semaforo = preload("res://game/semaforo.gd")
 const Surpresa = preload("res://game/surpresa.gd")
+const Movimentos = preload("res://game/movimentos.gd")
 const Quests = preload("res://data/quests.gd")
 const Costumes = preload("res://data/costumes.gd")
 const Boss = preload("res://game/boss.gd")
@@ -171,6 +173,8 @@ var _monster := ""
 var ladrao                    # game/ladrao.gd
 var semaforo                  # game/semaforo.gd
 var surpresa                  # game/surpresa.gd (galinha maluca)
+var mv                        # game/movimentos.gd
+var lesson_t := 0.0           # > 0: a galinha vai ensinar um movimento
 var postcard: Sprite2D
 var canhao                    # game/canhao.gd
 var late_done := false        # o segundo modo da fase (Modes.LATE) ja comecou
@@ -215,6 +219,9 @@ func _ready() -> void:
 		for a in args:
 			if a.begins_with("--p="):
 				sel = int(a.substr(4))
+		for a in args:
+			if a.begins_with("--lv="):
+				Save.player(sel)["level"] = int(a.substr(5))
 		var test_mode := "normal"
 		for a in args:
 			if a.begins_with("--mode="):
@@ -247,6 +254,8 @@ func _ready() -> void:
 			relay = [0, 1, 2]
 			relay_scores = [1200, 900, 1500]
 			_relay_finish()
+		elif "--screen=menu" in args:
+			return
 		elif "--screen=extras" in args:
 			menu.sel = sel
 			_open_extras()
@@ -356,6 +365,10 @@ func _build_world() -> void:
 	director.smashed.connect(_on_obstacle_smashed)
 	director.item_taken.connect(_collect)
 	director.zone_touched.connect(_on_zone)
+	director.broke.connect(_on_broke)
+	mv = Movimentos.new()
+	add_child(mv)
+	mv.setup(world.fx_root)
 	pet = Pet.new()
 	world.hero_root.add_child(pet)
 	pet.setup()
@@ -506,6 +519,10 @@ func _build_ui() -> void:
 	menu.extras_requested.connect(_open_extras)
 	extras = CardGrid.new()
 	ui.add_child(extras)
+	extras.cols = 6
+	extras.gap = 14.0
+	extras.card = Vector2(188, 236)
+	extras.origin = Vector2(41, 118)
 	extras.setup()
 	extras.chosen.connect(_on_extras_chosen)
 	extras.closed.connect(_show_menu)
@@ -560,6 +577,8 @@ func _on_start_requested(player: int) -> void:
 
 func _clear_dynamic() -> void:
 	surpresa.stop()
+	mv.reset()
+	lesson_t = 0.0
 	director.clear()
 	for p in parts:
 		p.life = 0.0
@@ -641,6 +660,8 @@ func _start_game(mode: String = "normal", first_phase: int = 0) -> void:
 	pet_on = false
 	Progress.set_mounted(false)
 	_clear_dynamic()
+	mv.level = Save.level(sel)
+	mv.world = Worlds.COUNT if mode == "practice" else Save.worlds_open(sel) - 1
 	state = State.PLAY
 	menu.close()
 	map.close()
@@ -884,6 +905,8 @@ func _open_extras() -> void:
 		{"id": "demo", "icon": "demo", "text": "Assistir", "col": TOOLS, "say": "op_demo", "desc": "Assistir: o jogo joga sozinho"},
 		{"id": "wardrobe", "icon": "roupa", "text": "Roupas", "col": MINE, "say": "op_roupa", "extra": ["apple", Save.apples(p)], "desc": "Guarda-roupa: troque suas maçãs por fantasias"},
 		{"id": "album", "icon": "album", "text": "Figurinhas", "col": MINE, "say": "op_album", "desc": "Figurinhas: veja quais você já ganhou"},
+		{"id": "level", "icon": "nivel%d" % Save.level(p), "text": Niveis.NAMES[Save.level(p)], "col": Niveis.COLORS[Save.level(p)], "say": "op_nivel_%d" % Save.level(p),
+			"desc": "Nível de %s: %s. Aperte OK para trocar." % [Players.name_of(p), Niveis.NAMES[Save.level(p)]]},
 		{"id": "board", "icon": "placar", "text": "Placar", "col": MINE, "say": "op_placar", "desc": "Placar: quem está na frente?"},
 		{"id": "music", "icon": "som%d" % Sound.sound_mode(), "text": "Som", "col": TOOLS, "say": "op_som%d" % Sound.sound_mode(), "desc": "Som: %s" % Sound.sound_mode_label()},
 		{"id": "quit", "icon": "sair", "text": "Sair", "col": Color(0.80, 0.28, 0.34), "say": "op_sair", "desc": "Fechar o jogo"},
@@ -895,7 +918,7 @@ func _on_extras_chosen(id: String) -> void:
 	match id:
 		"endless":
 			if Save.wins(sel) <= 0:
-				extras.show_message("Vença os 4 chefões da aventura para abrir!", "op_trancada")
+				extras.show_message("Vença a aventura para abrir!", "op_trancada")
 				Sound.play("hit")
 				return
 			extras.close()
@@ -920,6 +943,10 @@ func _on_extras_chosen(id: String) -> void:
 			extras.close()
 			_open_board()
 			board_from_extras = true
+		"level":
+			Save.set_level(sel, (Save.level(sel) + 1) % 3)
+			_open_extras()
+			Sound.play("shield")
 		"music":
 			Sound.cycle_sound_mode()
 			_open_extras()
@@ -1002,7 +1029,8 @@ func _relay_finish() -> void:
 
 func _start_boss() -> void:
 	boss_cycle = Worlds.boss_of(phase) if adventure else phase / 5
-	boss.hard = adapt >= 1.15
+	boss.hard = Save.level(sel) == 2 and adapt >= 1.15
+	boss.regen = Save.level(sel) == 2
 	boss.start(boss_cycle, director, cfg.ease < 0.8 or adapt < 0.88)
 	challenge.auto = (autotest and not fuzz) or demo
 	if autotest and "--boss1" in OS.get_cmdline_user_args():
@@ -1163,7 +1191,7 @@ func _start_mid(kind: String = Modes.MID[phase]) -> void:
 				_monster = "tv"
 				world.other.king.visible = false   # agora ele esta atras do heroi
 			_:
-				_monster = Bosses.IDS[Bosses.idx(Worlds.boss_of(phase) if phase >= Worlds.CITIES else phase / 5)]
+				_monster = Bosses.IDS[Bosses.idx(Worlds.boss_of(phase))] if phase >= Worlds.CITIES else ("fera" if world.biome == 5 else "robo")
 		what = _monster
 	story.arrive(kind, what)
 
@@ -1319,7 +1347,12 @@ func _begin_phase(p: int) -> void:
 	hud.toast(Worlds.NEWS[b], 3.2)
 	if p == Worlds.CITIES:
 		Sound.say_now("hist_cartoes")
-	if p % Worlds.PER_WORLD != 0:
+	mv.reset()
+	mv.world = maxi(wn, Save.worlds_open(sel) - 1)
+	director.moves = mv.moves()
+	director.forced.clear()
+	lesson_t = 3.0 if p == Worlds.first_of(wn) and not mv.lesson(wn).is_empty() else 0.0
+	if p != Worlds.first_of(wn):
 		director.start_rain(3.0)
 	Events.phase_changed.emit(p, b)
 
@@ -1360,7 +1393,7 @@ func _update_phase(delta: float, sp: float) -> void:
 		return
 	if adventure and phase < Worlds.PER_WORLD and not surpresa.done and mid_st != 1 and not boss.active and not director.raining() and not voo.riding() and not canhao.active and not ladrao.active and not fuga.active:
 		if phase_t > (3.0 if bossy else length * 0.22) and phase_t < length - (10.0 if bossy else 20.0):
-			surpresa.start(world.biome, cfg.ease < 0.8)
+			surpresa.start(world.biome, mv.level)
 	if mid_st == 0 and not surpresa.busy() and Modes.MID.has(phase) and phase_t > length * (Modes.AT_CITY if world.biome == Biomes.CITY else Modes.AT) and not portal.visible and portal_st != 1 and not director.raining():
 		_start_mid()
 		return
@@ -1440,10 +1473,11 @@ func _phase_clear() -> void:
 	world.storm_on = false
 	var goal := Worlds.apple_goal(phase, cfg.ease)
 	var bits := 1 + (2 if phase_apples >= goal else 0) + (4 if phase_hits == 0 else 0)
+	Save.add_medal(sel, phase, Save.level(sel))
 	Save.add_phase_stars(sel, phase, bits)
 	score += 100.0
 	var wd := Worlds.world_of(phase)
-	if Worlds.is_boss(phase) and phase == Worlds.first_of(wd) + Worlds.size_of(wd) - 1:
+	if phase == Worlds.last_of(wd):
 		Save.open_world(sel, wd + 1)
 	# ajuste automatico: sem bater fica um pouco mais dificil; batendo muito, mais facil
 	if phase_hits == 0:
@@ -1529,6 +1563,61 @@ func _on_zone(o) -> void:
 		_burst(Vector2(HERO_X, GROUND_Y - 30.0), Color(0.6, 1.0, 0.6), 10, 260.0)
 
 
+## Pulo duplo, planar, pisao e arrancada.
+func _tricks() -> void:
+	var free: bool = not (voo.flying or story.holds_hero() or surpresa.floating() or canhao.active or boss.active)
+	mv.gliding = false
+	if not free:
+		return
+	if not on_ground:
+		if Input.is_action_just_pressed("jump") and mv.has("duplo") and not mv.air_used and (hero_y < -45.0 or hero_vy < 0.0):
+			mv.air_used = true
+			mv.pounding = false
+			mv.spin_t = 0.3
+			hero_vy = JUMP_V * 0.82
+			jump_buf = 0.0
+			Sound.play("jump")
+			mv.bit("fx_nuvem", Vector2(HERO_X, GROUND_Y + hero_y), 0.35, true, 1.2, 0.8)
+		if Input.is_action_just_pressed("duck") and mv.has("pisao") and hero_y < -55.0 and not mv.pounding:
+			mv.pounding = true
+			hero_vy = 1900.0
+			Sound.play("zip")
+		mv.gliding = mv.has("planar") and Input.is_action_pressed("jump") and hero_vy > 0.0 and not mv.pounding
+	if Input.is_action_just_pressed("right") and mv.has("arranca") and mv.dash_cd <= 0.0:
+		mv.start_dash()
+		ducking = false
+		invul = maxf(invul, Movimentos.DASH_TIME + 0.25)
+		Sound.play("zip")
+		Sound.play("whistle")
+		mv.bit("fx_rastro", Vector2(HERO_X - 90.0, GROUND_Y + hero_y - 70.0), 0.45, false)
+
+
+## Aula: a galinha mostra o movimento e os proximos obstaculos pedem por ele.
+func _teach() -> void:
+	var l: Array = mv.lesson(Worlds.world_of(phase))
+	if l.is_empty():
+		return
+	mv.show_hen(l[3])
+	Sound.say_now(l[1])
+	_banner(l[2], 3.2)
+	var pat: String = {"duplo": "vao", "pisao": "caixote", "arranca": "parede"}.get(l[0], "")
+	if pat != "":
+		director.forced = [pat, pat]
+
+
+func _on_broke(o) -> void:
+	if state != State.PLAY:
+		return
+	var h: float = o.ht
+	mv.bit("%s_quebra" % o.kind, Vector2(o.x, GROUND_Y - h * 0.5), 0.5, true, 0.5)
+	score += 40.0
+	Progress.add_run_apples(2)
+	shake = 0.25
+	Sound.play("combo")
+	_burst(Vector2(o.x, GROUND_Y - h * 0.5), Color(1.0, 0.85, 0.4), 16, 380.0)
+	Events.obstacle_smashed.emit()
+
+
 ## No Espaco e no Reino Magico a gravidade e menor (menos durante o chefao, para a luta ser igual em todos os mundos).
 func _low_gravity() -> bool:
 	return adventure and (world.biome == 4 or world.biome == 8 or world.biome == Biomes.SEA) and not boss.active and boss_cycle < 0
@@ -1541,6 +1630,10 @@ func _hero_physics(delta: float) -> void:
 	if Input.is_action_pressed("duck") and state == State.PLAY:
 		g *= 1.6
 	hero_vy += g * delta
+	if mv.gliding:
+		hero_vy = minf(hero_vy, Movimentos.GLIDE_FALL)
+	if mv.dashing():
+		hero_vy = 0.0   # a arrancada vai reta
 	hero_y += hero_vy * delta
 	if hero_y >= 0.0:
 		hero_y = 0.0
@@ -1548,6 +1641,11 @@ func _hero_physics(delta: float) -> void:
 		on_ground = true
 		_burst(Vector2(HERO_X - 10.0, GROUND_Y), Color(0.9, 0.8, 0.6), 6, 160.0)
 		Events.hero_landed.emit()
+		if mv.pounding:
+			shake = 0.3
+			Sound.play("hit")
+			mv.bit("fx_impacto", Vector2(HERO_X, GROUND_Y - 24.0), 0.45, true, 0.9)
+		mv.landed()
 
 
 func _toast(txt: String) -> void:
@@ -1609,7 +1707,7 @@ func _hero_rect() -> Rect2:
 	var h := ((96.0 if mounted else 108.0) if ducking else 150.0) - (1.0 - k) * 36.0
 	var bottom := GROUND_Y + hero_y
 	var w := (84.0 if mounted else 56.0) * k
-	return Rect2(HERO_X - w / 2.0, bottom - h, w, h)
+	return Rect2(HERO_X - w / 2.0, bottom - h, w + mv.dash_dx(), h)
 
 
 func _autopilot() -> void:
@@ -1620,6 +1718,7 @@ func _autopilot() -> void:
 		else:
 			Input.action_release("jump")
 		return
+	Input.action_release("right")
 	var jump := false
 	var duck := false
 	for o in director.obstacles:
@@ -1630,6 +1729,9 @@ func _autopilot() -> void:
 		if o.fly and not o.low:
 			if d < closing * 0.6 and d > -80.0:
 				duck = true
+		elif o.kind.begins_with("parede"):
+			if d < closing * 0.25 and d > 0.0:
+				Input.action_press("right")
 		elif d < closing * 0.40 and d > 0.0 and on_ground:
 			jump = true
 		break
@@ -1641,6 +1743,24 @@ func _autopilot() -> void:
 		Input.action_press("duck")
 	else:
 		Input.action_release("duck")
+
+
+## Teste: repete os quatro movimentos em sequencia, para fotografar (--tricks).
+func _trick_show() -> void:
+	var k := fmod(t, 6.0)
+	for a in ["jump", "duck", "right"]:
+		var on := false
+		match a:
+			"jump":
+				on = k < 0.25 or (k > 0.45 and k < 2.2) or (k > 2.8 and k < 3.05)
+			"duck":
+				on = k > 3.25 and k < 3.5
+			"right":
+				on = k > 4.6 and k < 4.75
+		if on:
+			Input.action_press(a)
+		else:
+			Input.action_release(a)
 
 
 func _update_play(delta: float) -> void:
@@ -1667,7 +1787,9 @@ func _update_play(delta: float) -> void:
 			return
 	elif scares.running:
 		scares.stop()
-	if (autotest and not fuzz) or demo:
+	if autotest and "--tricks" in OS.get_cmdline_user_args():
+		_trick_show()
+	elif (autotest and not fuzz) or demo:
 		_autopilot()
 	if not adventure:
 		play_time += delta
@@ -1730,6 +1852,7 @@ func _update_play(delta: float) -> void:
 		on_ground = true
 		jump_buf = 0.0
 	ducking = on_ground and Input.is_action_pressed("duck") and not story.holds_hero() and not canhao.active
+	_tricks()
 	if jump_buf > 0.0 and on_ground:
 		hero_vy = JUMP_V * (1.12 if mounted else 1.0) * (0.9 if _low_gravity() else 1.0)
 		on_ground = false
@@ -1743,12 +1866,22 @@ func _update_play(delta: float) -> void:
 		hero_vy = maxf(hero_vy, 2600.0)
 
 	surpresa.tick(delta, sp, _hero_rect(), (autotest and not fuzz) or demo)
+	mv.tick(delta, sp, t)
+	if lesson_t > 0.0 and not surpresa.busy():
+		lesson_t -= delta
+		if lesson_t <= 0.0:
+			_teach()
 	if surpresa.floating():
 		hero_y = move_toward(hero_y, surpresa.float_y(), 620.0 * delta)
 		hero_vy = 0.0
 		on_ground = false
 		jump_buf = 0.0
 		ducking = false
+
+	if surpresa.busy() and surpresa.on():
+		mv.landed()
+	if mv.dashing():
+		sp *= 1.6
 
 	# fisica do heroi
 	if not voo.flying and not story.holds_hero() and not surpresa.floating():
@@ -1794,7 +1927,8 @@ func _update_play(delta: float) -> void:
 	var hero_info := {
 		"rect": _hero_rect(),
 		"center": _hero_center(),
-		"collide": cfg.collisions and state == State.PLAY and (invul <= 0.0 or super_t > 0.0 or surpresa.on()),
+		"collide": cfg.collisions and state == State.PLAY and (invul <= 0.0 or super_t > 0.0 or surpresa.on()) and not mv.dashing(),
+		"break": (["parede_gelo", "parede_biscoito", "caixote"] if mv.dashing() else (["caixote"] if mv.pounding else [])),
 		"smash": super_t > 0.0 or surpresa.on(),
 		"playing": state == State.PLAY,
 	}
@@ -1835,6 +1969,14 @@ func _animate_hero(delta: float, sp: float) -> void:
 	elif stumble_t > 0.0:
 		stumble_t -= delta
 		pose = "slide"
+	elif mv.dashing():
+		pose = "arranca"
+	elif not on_ground and mv.pounding:
+		pose = "pisao"
+	elif not on_ground and mv.gliding:
+		pose = "planar"
+	elif not on_ground and mv.air_used and hero_vy < 250.0:
+		pose = "bola" if mv.spin_t > 0.0 else "estica"
 	elif not on_ground:
 		pose = "jump"
 	elif ducking:
@@ -1845,6 +1987,8 @@ func _animate_hero(delta: float, sp: float) -> void:
 	if not act.is_empty():
 		pose = act["pose"] if not mounted else {"cima": "jump", "baixo": "duck", "poder": "jump"}.get(act["pose"], act["pose"])
 		pose = Avatars.move_pose(sel, pose)
+	if pose in Avatars.TRICKS and (mounted or not Avatars.has_pose(sel, pose)):
+		pose = "jump"
 	var riding: bool = voo.riding() and act.is_empty()
 	if riding:
 		pose = "foguete"
@@ -1862,6 +2006,11 @@ func _animate_hero(delta: float, sp: float) -> void:
 				pose = "m%d" % (int(run_t * 1.2) % Avatars.MOUNT_N)
 	Avatars.set_pose(hero, pose, sel)
 	rt.rotation = 0.0
+	rt.position.x += mv.dash_dx()
+	if pose == "bola":
+		var mid_b := Vector2(0, -80.0 * hs)
+		rt.rotation = (0.3 - mv.spin_t) / 0.3 * TAU
+		rt.position += mid_b - mid_b.rotated(rt.rotation)
 	if riding:
 		rt.position = voo.seat()
 		rt.rotation = voo.lean()

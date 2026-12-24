@@ -15,7 +15,7 @@ var done := false           # ja passou nesta fase
 var _st := ""               # "", voa, ovo, racha, festa, fim
 var _t := 0.0
 var _biome := 0
-var _low := false           # os menores pegam o ovo sem pular
+var _level := 2             # 0 facil: ovo baixo; 1: um pulo; 2: pulo duplo
 var _spawn := 0.0
 var _n := 0
 var _director
@@ -100,10 +100,10 @@ func reset() -> void:
 	done = false
 
 
-func start(biome: int, young: bool) -> void:
+func start(biome: int, level: int) -> void:
 	done = true
 	_biome = biome
-	_low = young
+	_level = level
 	_st = "voa"
 	_t = 0.0
 	_director.hold = true
@@ -139,7 +139,7 @@ func tick(delta: float, sp: float, hero: Rect2, auto: bool) -> void:
 				Sound.play("blip")
 				say.emit("hist_ovo", "Pegue o ovo dourado!")
 		"ovo":
-			var rest := GROUND_Y - (56.0 if _low or auto else 205.0)
+			var rest: float = GROUND_Y - (56.0 if auto else [56.0, 205.0, 335.0][_level])
 			_egg.position.y = move_toward(_egg.position.y, rest + sin(_t * 6.0) * 10.0, 420.0 * delta)
 			_egg.position.x -= minf(sp * 0.6, 340.0) * delta
 			_egg.rotation = sin(_t * 8.0) * 0.18

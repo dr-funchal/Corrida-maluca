@@ -143,5 +143,12 @@ hist_desce_lambreta|Uma lambreta! Vamos passear por Roma!
 hist_ladrao_guaxinim|O guaxinim! Ele está com o cartão-postal!
 hist_dorme_transito|Psiu! O robô do trânsito está dormindo...
 hist_dorme_gladiador|Psiu! O gladiador de pedra está dormindo...
+op_nivel_0|Nível fácil!
+op_nivel_1|Nível normal!
+op_nivel_2|Nível difícil!
+hist_aula_duplo|Aperte o botão de novo, lá no ar, para pular duas vezes!
+hist_aula_planar|Segure o botão para abrir o paraquedas!
+hist_aula_pisao|Lá no ar, aperte para baixo para dar um pisão!
+hist_aula_arranca|Aperte para o lado para disparar e quebrar a parede!
 FALAS
 sed -n 's/.*"name": "\([^"]*\)", "prefix": "\([^"]*\)".*/\2|\1/p' data/players.gd | while IFS='|' read -r p n; do fala "nome_$p" "$n!"; done

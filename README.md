@@ -9,16 +9,17 @@ and voices are in Brazilian Portuguese.
 - **Menus for kids who can't read yet:** big picture cards with 3D icons, and
   the game speaks each option aloud (run `tools/gerar_vozes_menu.sh` on a Mac to
   record those lines).
-- **An adventure with an ending:** 20 levels across 4 worlds, with a map and
+- **An adventure with an ending:** 22 levels across 5 themed worlds, with a map and
   finish lines. Winning unlocks endless mode.
-- **Two actions only:** jump and duck.
-- **Ten settings, each with its own twist:** pits, sandstorms, ice, bouncy
-  jelly, low gravity, falling fireworks and more. The last world visits a food
-  street, the Amazon rainforest, ancient China, a fairy-tale theme park and an
-  enchanted Alsatian village.
+- **Moves that unlock world by world:** jump and duck, then double jump, glide,
+  ground pound and dash.
+- **Twenty-two settings:** pits, sandstorms, ice, bouncy jelly, low gravity,
+  a food street, the Amazon rainforest, a haunted mansion, São Paulo, Paris,
+  Rome and more.
 - **Boss fights with unique challenges:** return the golden ball, collect water
   buckets, repeat the arrow sequence. Failing a challenge never costs a life.
-- **Difficulty that adapts to each child.**
+- **Three levels picked per player** (easy, normal, hard), the same rules for
+  every stage, plus a gentle automatic adjustment.
 - **Extras:** daily challenge, relay, practice, stickers, costumes, pet, mount.
 
 ## Character art is not included

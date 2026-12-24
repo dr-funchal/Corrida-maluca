@@ -20,6 +20,7 @@ var _heroes: Array = []
 var _photos: Array = []
 var _recs: Array = []
 var _apples: Array = []
+var _levels: Array = []
 var _cx: Array = []
 var _cw := 420.0
 
@@ -55,6 +56,9 @@ func setup() -> void:
 		var al := UiKit.label("Maçãs: 0", 26 if compact else 30, Color(1, 0.72, 0.72), Vector2(cx - _cw / 2.0, 592.0), Vector2(_cw, 40))
 		add_child(al)
 		_apples.append(al)
+		var badge := UiKit.icon("nivel0", Vector2(cx - _cw / 2.0 + 44.0, 366.0), 64)
+		add_child(badge)
+		_levels.append(badge)
 	add_child(UiKit.hints([["dpad", "Escolher"], ["ok", "Jogar"], ["menu", "Mais opções"], ["back", "Sair"]], 658))
 	visible = false
 
@@ -64,6 +68,7 @@ func open() -> void:
 	for i in Players.count():
 		_recs[i].text = "Recorde: %d" % Save.best(i)
 		_apples[i].text = "Maçãs: %d" % Save.apples(i)
+		_levels[i].texture = load("res://icones/nivel%d.png" % Save.level(i))
 		Avatars.apply_costumes(_heroes[i], i)
 
 

@@ -16,14 +16,14 @@ var pet := ""
 
 
 static func for_player(i: int) -> RefCounted:
-	var Players = load("res://data/players.gd")
-	var d: Dictionary = Players.LIST[i]
+	var N = load("res://data/niveis.gd")
+	var lv: int = Save.level(i)
 	var c = load("res://core/run_config.gd").new()
 	c.player = i
-	c.speed_mult = d["speed"]
-	c.lives = d["lives"]
-	c.ease = d["ease"]
-	c.level = float(d.get("level", 1.0))
-	c.hit_scale = d["hit"]
-	c.invul = d["invul"]
+	c.speed_mult = N.SPEED[lv]
+	c.lives = N.LIVES[lv]
+	c.ease = N.EASE[lv]
+	c.level = N.CHALLENGE[lv]
+	c.hit_scale = N.HIT[lv]
+	c.invul = N.INVUL[lv]
 	return c

@@ -85,7 +85,7 @@ func tick(delta: float, sp: float, ease: float, allow: bool, ducking: bool) -> v
 				_spr.texture = _red
 				say.emit("hist_sinal", "Pare! Segure para baixo!")
 		"red":
-			var grace := 1.3 if _ease >= 0.8 else 2.4
+			var grace := 2.4 if _ease < 0.8 else (1.8 if _ease < 0.95 else 1.3)
 			_held = _held or ducking
 			if _t > grace and not ducking and not _missed:
 				_missed = true

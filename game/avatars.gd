@@ -14,6 +14,8 @@ const POSES := ["stand", "duck", "jump", "slide"]
 const RUN_N := 4  # quadros do ciclo de corrida (<prefixo>_r0.png ...)
 ## golpes na luta contra o chefao (<prefixo>_cima.png ...); sem a imagem, usa a pose parecida
 const MOVES := {"cima": "jump", "baixo": "slide", "poder": "jump"}
+## movimentos novos; nestas poses as fantasias ficam guardadas
+const TRICKS := ["bola", "estica", "planar", "pisao", "arranca"]
 const PHOTO_DIR := "res://fotos/"
 const SHADER_CODE := """shader_type canvas_item;
 uniform float radius = 80.0;
@@ -66,6 +68,10 @@ static func _load_poses(i: int) -> Dictionary:
 		var mp := "res://montaria/%s_m%d.png" % [pre, m]
 		if ResourceLoader.exists(mp):
 			d["m%d" % m] = load(mp)
+	for tr in TRICKS:
+		var tp := "res://personagens/%s_%s.png" % [pre, tr]
+		if ResourceLoader.exists(tp):
+			d[tr] = load(tp)
 	var fp := "res://personagens/%s_foguete.png" % pre
 	if Fits.RIDE.has(pre) and ResourceLoader.exists(fp):
 		d["foguete"] = load(fp)
@@ -91,6 +97,11 @@ static func menu_pose(i: int, pose: String) -> String:
 	_ensure()
 	var front := "frente_pulo" if pose == "jump" else "frente"
 	return front if _poses[i].has(front) else pose
+
+
+static func has_pose(i: int, pose: String) -> bool:
+	_ensure()
+	return _poses[i].has(pose)
 
 
 ## Tem a pose sentada para o foguete?
@@ -264,6 +275,11 @@ static func rig(i: int, key: String) -> Dictionary:
 
 static func _place_costumes(h: Dictionary, key: String, i: int, m: float) -> void:
 	if not h.has("costumes") or h["costumes"].is_empty():
+		return
+	var trick := key in TRICKS
+	for n in h["costumes"].values():
+		n.visible = not trick
+	if trick:
 		return
 	var r := rig(i, key)
 	var view: int = r["view"]

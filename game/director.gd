@@ -8,6 +8,7 @@ signal hit(o)
 signal smashed(o)
 signal item_taken(it)
 signal zone_touched(o)   # gelo ou gelatina: nao machuca, muda o movimento
+signal broke(o)          # caixote (pisao) ou parede (arrancada) quebrados
 
 const UiKit = preload("res://screens/ui_kit.gd")
 const Costumes = preload("res://data/costumes.gd")
@@ -110,6 +111,8 @@ var ease := 1.0
 var wld := 0               # mundo da aventura (0..3): libera padroes novos
 var adapt := 1.0           # ajuste automatico: menor = mais espaco entre os desafios
 var air_k := 1.0           # tempo de pulo relativo (maior no Espaco): afasta os obstaculos
+var moves: Array = []      # movimentos que a pessoa tem (game/movimentos.gd)
+var forced: Array = []     # padroes que vem em seguida (aula de um movimento)
 var practice := false      # modo treino: nada de itens especiais (escudo, coracao, ajudantes, estrela)
 
 var _rng := RandomNumberGenerator.new()
@@ -154,6 +157,7 @@ func reset(new_ease: float, seed: int = 0) -> void:
 	_shield_cd = 24.0 * ease
 	_pet_cd = 28.0
 	_mount_cd = 48.0
+	forced.clear()
 
 
 func clear() -> void:
@@ -434,6 +438,8 @@ func pick_pattern(exclude: Array = []) -> String:
 			continue
 		if p.has("biomes") and not (biome in p["biomes"]):
 			continue
+		if p.has("move") and not (p["move"] in moves):
+			continue
 		var w := float(p["weight"])
 		if p["id"] == "single":
 			w *= maxf(0.3, 1.0 - 0.2 * float(dphase)) * (0.0 if rush else 1.0) / (adapt * adapt)
@@ -569,6 +575,23 @@ func _spawn_pattern(pat: String, sp: float) -> float:
 		"hole":
 			_add_hole(x)
 			_apple_arc(x, 5)
+		"vao":
+			# buraco comprido: um pulo so nao alcanca
+			var n := clampi(ceili(raw * 1.08 / 118.0), 4, 9)
+			for i in n:
+				_add_hole(x + float(i) * 116.0)
+			extent = float(n - 1) * 116.0
+			for i in 6:
+				var fv := float(i) / 5.0
+				_spawn_item(K_APPLE, x + fv * extent, GROUND_Y - 200.0 - sin(fv * PI) * 110.0)
+		"caixote":
+			_add_ground("caixote", x)
+			_apple_row(x, 3, GROUND_Y - 210.0)
+		"parede":
+			var wall := "parede_gelo" if biome == 2 or biome == Biomes.WINTER or (_rng.randf() < 0.4 and biome != 3) else "parede_biscoito"
+			_add_ground(wall, x)
+			_apple_row(x + 190.0, 4, GROUND_Y - 80.0)
+			extent = 280.0
 		"holes":
 			var off5 := sp * 1.05 + 110.0
 			for i in 3:
@@ -668,7 +691,9 @@ func _spawn_logic(delta: float, sp: float) -> void:
 	var cyc := dphase / 5
 	_count += 1
 	var pat := pick_pattern()
-	if _count % SIGN_EVERY == 2 and dtime > 4.0 and not (biome == 1 and wld == 0):   # no 1o Deserto a novidade e a tempestade
+	if not forced.is_empty():
+		pat = forced.pop_front()
+	if forced.is_empty() and pat != "vao" and pat != "caixote" and pat != "parede" and _count % SIGN_EVERY == 2 and dtime > 4.0 and not (biome == 1 and wld == 0):   # no 1o Deserto a novidade e a tempestade
 		pat = "holes" if (biome == 0 or biome == 6) and wld > 0 else str(SIGNATURE[biome])
 	var extent := _spawn_pattern(pat, sp)
 	var gap := _rng.randf_range(780.0, 1150.0) - minf(float(dphase) * 45.0, 260.0) - minf(dtime, 100.0) * 1.2 - float(cyc) * 40.0
@@ -780,6 +805,12 @@ func _update_obstacles(delta: float, sp: float, hero: Dictionary) -> void:
 			if o.x < -maxf(260.0, o.hw + 20.0):
 				_pool.release(o.key, o.node)
 				obstacles.remove_at(i)
+			elif o.kind in hero.get("break", []) and hr.intersects(obs_rect(o)):
+				o.dead = true
+				o.vx = 0.0
+				o.vy = -5000.0   # sai da tela na hora: quem aparece e a figura quebrada
+				o.node.position.y = 2000.0
+				broke.emit(o)
 			elif o.zone != "":
 				if hero["playing"] and hr.intersects(obs_rect(o)):
 					zone_touched.emit(o)
